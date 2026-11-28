@@ -1,4 +1,4 @@
-# 후보 비교 시험 — 2026-11-28 15:29 UTC — tests/sheets/B
+# 후보 비교 시험 — 2026-11-28 15:40 UTC — tests/sheets/B
 설치 파일: https://github.com/Audiveris/audiveris/releases/download/5.11.0/Audiveris-5.11.0-ubuntu24.04-x86_64.deb
 ## audiveris
 
