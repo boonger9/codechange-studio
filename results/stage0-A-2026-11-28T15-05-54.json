@@ -1,0 +1,14 @@
+{
+  "stage": "A",
+  "model": "gemini-3.8-flash",
+  "rows": [
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_01_p1.png",
+      "kind": "image",
+      "failed": "지금 답하는 Gemini 모델이 없습니다. 잠시 뒤 다시 시도해 주세요.",
+      "calls": 0,
+      "seconds": 130
+    }
+  ]
+}
