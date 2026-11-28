@@ -48,29 +48,12 @@ jobs:
       - name: Audiveris 채점
         continue-on-error: true
         run: node tools/grade_dir.mjs audiveris out/audiveris "$SHEETS"
-      # ---------- 후보 2: oemer ----------
-      - name: oemer 설치·실행
-        continue-on-error: true
-        timeout-minutes: 90
-        run: |
-          python -m venv /tmp/v-oemer && /tmp/v-oemer/bin/pip install -q oemer "onnxruntime==1.16.3" pillow
-          mkdir -p out/oemer /tmp/oemer-in
-          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
-            b=$(basename "$f"); /tmp/v-oemer/bin/python -c "from PIL import Image; im=Image.open('$f').convert('RGB'); w=1600; im.resize((w, int(im.height*w/im.width))).save('/tmp/oemer-in/${b%.*}.png')"
-          done
-          for f in /tmp/oemer-in/*.png; do
-            echo "== $f"; ( cd out/oemer && timeout 1200 /tmp/v-oemer/bin/oemer "$f" 2>&1 | tail -3 ) || echo "실패 $f"
-          done
-          ls out/oemer
-      - name: oemer 채점
-        continue-on-error: true
-        run: node tools/grade_dir.mjs oemer out/oemer "$SHEETS"
       # ---------- 후보 3: homr ----------
       - name: homr 설치·실행
         continue-on-error: true
         timeout-minutes: 90
         run: |
-          python -m venv /tmp/v-homr && ( /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" || /tmp/v-homr/bin/pip install -q homr )
+          python -m venv /tmp/v-homr && ( /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" || /tmp/v-homr/bin/pip install -q homr ) && /tmp/v-homr/bin/pip install -q onnxruntime
           mkdir -p out/homr
           for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
             cp "$f" out/homr/; done
