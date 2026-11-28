@@ -1,0 +1,89 @@
+# 후보 비교 시험: 구글 AI 없이 돌아가는 무료 악보 인식 프로그램 3종을 같은 시험지로 채점
+name: 후보 비교 시험 (악보 인식 프로그램)
+on:
+  workflow_dispatch:
+    inputs:
+      sheets:
+        description: '시험지 폴더 (tests/sheets/A 또는 tests/sheets/B)'
+        default: 'tests/sheets/A'
+permissions:
+  contents: write
+concurrency: omr-compare
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      SHEETS: ${{ github.event.inputs.sheets || 'tests/sheets/A' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: npm ci
+      - name: 결과 파일 초기화
+        run: mkdir -p results out && echo "# 후보 비교 시험 — $(date -u +%F' '%H:%M) UTC — $SHEETS" > results/omr-compare.md
+      # ---------- 후보 1: Audiveris ----------
+      - name: Audiveris 설치
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          URL=$(gh api repos/Audiveris/audiveris/releases/latest --jq '.assets[] | select(.name|test("ubuntu24.04-x86_64.deb$")) | .browser_download_url')
+          echo "설치 파일: $URL" | tee -a results/omr-compare.md
+          curl -sfL -o /tmp/audiveris.deb "$URL"
+          sudo apt-get update -qq && sudo apt-get install -y -qq /tmp/audiveris.deb tesseract-ocr-kor >/dev/null || sudo apt-get install -y -qq -f
+          ls /opt/audiveris/bin /opt/audiveris 2>/dev/null | head; which audiveris Audiveris || true
+      - name: Audiveris 실행
+        continue-on-error: true
+        timeout-minutes: 60
+        run: |
+          BIN=$(ls /opt/audiveris/bin/Audiveris /opt/audiveris/bin/audiveris 2>/dev/null | head -1); [ -z "$BIN" ] && BIN=$(which Audiveris || which audiveris)
+          mkdir -p out/audiveris
+          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
+            echo "== $f"; timeout 600 xvfb-run -a "$BIN" -batch -export -output out/audiveris -- "$f" 2>&1 | tail -5 || echo "실패 $f"
+          done
+          find out/audiveris -name "*.mxl" -o -name "*.xml" | head -20
+      - name: Audiveris 채점
+        continue-on-error: true
+        run: node tools/grade_dir.mjs audiveris out/audiveris "$SHEETS"
+      # ---------- 후보 2: oemer ----------
+      - name: oemer 설치·실행
+        continue-on-error: true
+        timeout-minutes: 90
+        run: |
+          pip install -q oemer
+          mkdir -p out/oemer
+          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
+            echo "== $f"; ( cd out/oemer && timeout 1200 oemer "$GITHUB_WORKSPACE/$f" 2>&1 | tail -3 ) || echo "실패 $f"
+          done
+          ls out/oemer
+      - name: oemer 채점
+        continue-on-error: true
+        run: node tools/grade_dir.mjs oemer out/oemer "$SHEETS"
+      # ---------- 후보 3: homr ----------
+      - name: homr 설치·실행
+        continue-on-error: true
+        timeout-minutes: 90
+        run: |
+          pip install -q "git+https://github.com/liebharc/homr.git" || pip install -q homr
+          mkdir -p out/homr
+          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
+            cp "$f" out/homr/; done
+          for f in out/homr/*.png out/homr/*.jpg; do [ -f "$f" ] || continue
+            echo "== $f"; timeout 1200 homr "$f" 2>&1 | tail -3 || echo "실패 $f"
+          done
+          ls out/homr
+      - name: homr 채점
+        continue-on-error: true
+        run: node tools/grade_dir.mjs homr out/homr "$SHEETS"
+      # ---------- 저장 ----------
+      - name: 결과 저장
+        if: always()
+        run: |
+          mkdir -p results/omr-out && cp -r out/* results/omr-out/ 2>/dev/null || true
+          find results/omr-out -type f ! -name "*.mxl" ! -name "*.musicxml" ! -name "*.xml" -delete 2>/dev/null || true
+          git config user.name "codechange-studio-bot"; git config user.email "actions@users.noreply.github.com"
+          git add results && git commit -m "후보 비교 시험 결과 [skip ci]" || true
+          git pull --rebase -q && git push || echo "푸시 실패"
