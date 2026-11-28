@@ -1,22 +1,62 @@
 [
   {
-    "sheet": "answer_01_p1.png",
+    "sheet": "answer_01_b1_rotate.jpg",
     "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_02_p1.png",
+    "sheet": "answer_01_b2_blur.png",
     "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_03_p1.png",
+    "sheet": "answer_01_b3_shadow.jpg",
     "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_04_p1.png",
+    "sheet": "answer_02_b1_rotate.jpg",
     "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_05_p1.png",
+    "sheet": "answer_02_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_02_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b3_shadow.jpg",
     "failed": "결과 파일 없음"
   }
 ]

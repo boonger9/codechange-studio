@@ -1,572 +1,62 @@
 [
   {
-    "sheet": "answer_01_p1.png",
-    "errors": 37,
-    "byCategory": {
-      "음높이": 0,
-      "길이": 0,
-      "쉼표": 0,
-      "붙임줄": 0,
-      "가사": 24,
-      "코드": 13,
-      "코드 위치": 0,
-      "음표 빠짐·추가": 0,
-      "조표·박자표": 0,
-      "마디 수": 0,
-      "반복·기호": 0
-    },
-    "details": [
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "맑",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "은",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "아",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "침",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "해",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "가",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "떠",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "오",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "르",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "니",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "온",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "4마디 1절",
-        "expected": "세",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "5마디 1절",
-        "expected": "상",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "5마디 1절",
-        "expected": "이",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "5마디 1절",
-        "expected": "빛",
-        "actual": "(없음)"
-      }
-    ],
-    "stats": {
-      "measures": 8,
-      "events": 25,
-      "chords": 13
-    }
+    "sheet": "answer_01_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_02_p1.png",
-    "errors": 69,
-    "byCategory": {
-      "음높이": 0,
-      "길이": 0,
-      "쉼표": 0,
-      "붙임줄": 0,
-      "가사": 56,
-      "코드": 13,
-      "코드 위치": 0,
-      "음표 빠짐·추가": 0,
-      "조표·박자표": 0,
-      "마디 수": 0,
-      "반복·기호": 0
-    },
-    "details": [
-      {
-        "cat": "가사",
-        "where": "0마디 1절",
-        "expected": "주",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "0마디 2절",
-        "expected": "어",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "의",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 2절",
-        "expected": "둔",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "은",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 2절",
-        "expected": "밤",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "혜",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 2절",
-        "expected": "지",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "놀",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 2절",
-        "expected": "날",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "라",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 2절",
-        "expected": "때",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "워",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 2절",
-        "expected": "에",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "라",
-        "actual": "(없음)"
-      }
-    ],
-    "stats": {
-      "measures": 13,
-      "events": 29,
-      "chords": 13
-    }
+    "sheet": "answer_01_b2_blur.png",
+    "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_03_p1.png",
-    "errors": 66,
-    "byCategory": {
-      "음높이": 0,
-      "길이": 0,
-      "쉼표": 0,
-      "붙임줄": 0,
-      "가사": 49,
-      "코드": 17,
-      "코드 위치": 0,
-      "음표 빠짐·추가": 0,
-      "조표·박자표": 0,
-      "마디 수": 0,
-      "반복·기호": 0
-    },
-    "details": [
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "높",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "은",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "산",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "을",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "넘",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "어",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "서",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "깊",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "은",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "골",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "짜",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "4마디 1절",
-        "expected": "기",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "5마디 1절",
-        "expected": "로",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "6마디 1절",
-        "expected": "주",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "6마디 1절",
-        "expected": "님",
-        "actual": "(없음)"
-      }
-    ],
-    "stats": {
-      "measures": 16,
-      "events": 53,
-      "chords": 17
-    }
+    "sheet": "answer_01_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_04_p1.png",
-    "errors": 50,
-    "byCategory": {
-      "음높이": 0,
-      "길이": 0,
-      "쉼표": 0,
-      "붙임줄": 0,
-      "가사": 31,
-      "코드": 14,
-      "코드 위치": 0,
-      "음표 빠짐·추가": 0,
-      "조표·박자표": 0,
-      "마디 수": 0,
-      "반복·기호": 5
-    },
-    "details": [
-      {
-        "cat": "반복·기호",
-        "where": "7마디",
-        "expected": "7:ending-1-start",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "7마디",
-        "expected": "7:ending-1-stop",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "7마디",
-        "expected": "7:bar-light-heavy",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "8마디",
-        "expected": "8:ending-2-start",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "8마디",
-        "expected": "8:ending-2-discontinue",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "새",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "벽",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "빛",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "이",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "밝",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "아",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "와",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "온",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "땅",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "위",
-        "actual": "(없음)"
-      }
-    ],
-    "stats": {
-      "measures": 9,
-      "events": 31,
-      "chords": 14
-    }
+    "sheet": "answer_02_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
   },
   {
-    "sheet": "answer_05_p1.png",
-    "errors": 56,
-    "byCategory": {
-      "음높이": 0,
-      "길이": 0,
-      "쉼표": 0,
-      "붙임줄": 0,
-      "가사": 36,
-      "코드": 17,
-      "코드 위치": 0,
-      "음표 빠짐·추가": 0,
-      "조표·박자표": 0,
-      "마디 수": 0,
-      "반복·기호": 3
-    },
-    "details": [
-      {
-        "cat": "반복·기호",
-        "where": "3마디",
-        "expected": "3:segno",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "8마디",
-        "expected": "8:words:Fine",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "반복·기호",
-        "where": "8마디",
-        "expected": "8:bar-light-heavy",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "하",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "늘",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "높",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "1마디 1절",
-        "expected": "이",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "2마디 1절",
-        "expected": "올",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "라",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "가",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "는",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "3마디 1절",
-        "expected": "찬",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "4마디 1절",
-        "expected": "양",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "4마디 1절",
-        "expected": "소",
-        "actual": "(없음)"
-      },
-      {
-        "cat": "가사",
-        "where": "5마디 1절",
-        "expected": "리",
-        "actual": "(없음)"
-      }
-    ],
-    "stats": {
-      "measures": 13,
-      "events": 39,
-      "chords": 17
-    }
+    "sheet": "answer_02_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_02_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_03_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_04_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b1_rotate.jpg",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b2_blur.png",
+    "failed": "결과 파일 없음"
+  },
+  {
+    "sheet": "answer_05_b3_shadow.jpg",
+    "failed": "결과 파일 없음"
   }
 ]
