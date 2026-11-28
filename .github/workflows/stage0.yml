@@ -10,6 +10,9 @@ on:
       model:
         description: 'Gemini 모델 이름 (비우면 자동 선택)'
         default: ''
+      only:
+        description: '특정 곡만 (예: 01, 비우면 전부)'
+        default: ''
   push:
     paths: ['tests/stage0-request.json']
 permissions:
@@ -34,11 +37,11 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          STAGE="${{ github.event.inputs.stage }}"; MODEL="${{ github.event.inputs.model }}"
+          STAGE="${{ github.event.inputs.stage }}"; MODEL="${{ github.event.inputs.model }}"; ONLY="${{ github.event.inputs.only }}"
           if [ -z "$STAGE" ] && [ -f tests/stage0-request.json ]; then
             STAGE=$(node -p "require('./tests/stage0-request.json').stage||'A'"); MODEL=$(node -p "require('./tests/stage0-request.json').model||''")
           fi
-          node tools/stage0.mjs --stage "${STAGE:-A}" ${MODEL:+--model "$MODEL"} | tee results-run.log
+          node tools/stage0.mjs --stage "${STAGE:-A}" ${MODEL:+--model "$MODEL"} ${ONLY:+--only "$ONLY"} | tee results-run.log
       - name: 결과 저장 (results 폴더에 기록)
         if: always()
         run: |

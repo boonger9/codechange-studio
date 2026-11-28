@@ -1,65 +1,132 @@
 // Gemini API 호출 (Node 18+·브라우저 공용 fetch). 키는 호출하는 쪽에서 넣어 줌 — 코드·저장소에 키 금지
+// 2026-11-28 1차 시험에서 확인된 문제 대응:
+//  - 최신 모델이 붐벼서 503(high demand) 반복, 일부 요청은 5분 넘게 응답 없음 → 요청마다 제한 시간 + 모델 자동 교체
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 export class GeminiClient {
-  constructor({ apiKey, model = null, log = () => {}, minIntervalMs = 4500 }) {
+  constructor({ apiKey, model = null, log = () => {}, minIntervalMs = 4500, timeoutMs = 150000 }) {
     if (!apiKey) throw new Error('Gemini API 키가 없습니다.');
     this.apiKey = apiKey;
-    this.model = model;
+    this.fixedModel = model;
+    this.models = model ? [model] : null; // 후보 목록 (앞에서부터 사용)
+    this.mi = 0;
     this.log = log;
     this.calls = 0;
-    this.minIntervalMs = minIntervalMs; // 무료 등급 분당 한도 보호
+    this.callsByModel = {};
+    this.minIntervalMs = minIntervalMs;
+    this.timeoutMs = timeoutMs;
     this.last = 0;
   }
 
+  get model() { return this.models ? this.models[this.mi] : null; }
+
   async listModels() {
-    const r = await fetch(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': this.apiKey } });
+    const r = await this.fetchT(`${BASE}/models?pageSize=200`, { headers: { 'x-goog-api-key': this.apiKey } }, 30000);
     if (!r.ok) throw new Error(`모델 목록 실패 ${r.status}: ${(await r.text()).slice(0, 200)}`);
     const j = await r.json();
     return (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes('generateContent')).map((m) => m.name.replace(/^models\//, ''));
   }
 
-  /** 모델을 지정하지 않으면: 이름에 flash가 들어가고 lite·image·tts·preview가 아닌 것 중 버전이 가장 높은 것 */
-  async pickModel() {
-    if (this.model) return this.model;
+  async fetchT(url, opt, ms) {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    try { return await fetch(url, { ...opt, signal: ac.signal }); } finally { clearTimeout(t); }
+  }
+
+  /** 후보: 이름에 flash가 있고 lite·image·tts·preview 등이 아닌 것, 버전 높은 순 */
+  async candidates() {
+    if (this.models) return this.models;
     const names = await this.listModels();
     const ver = (n) => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
-    const ok = names.filter((n) => /flash/.test(n) && !/lite|image|tts|audio|live|embedding|preview|exp|thinking/.test(n));
-    const pool = ok.length ? ok : names.filter((n) => /flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
+    let pool = names.filter((n) => /flash/.test(n) && !/lite|image|tts|audio|live|embedding|preview|exp|thinking/.test(n));
+    if (!pool.length) pool = names.filter((n) => /flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
     pool.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
     if (!pool.length) throw new Error('쓸 수 있는 Gemini 모델을 찾지 못했습니다: ' + names.join(', '));
-    this.model = pool[0];
-    this.log(`모델 자동 선택: ${this.model} (후보: ${pool.slice(0, 5).join(', ')})`);
-    return this.model;
+    this.models = pool;
+    this.log(`모델 후보: ${pool.join(', ')}`);
+    return pool;
+  }
+
+  /** 짧은 질문으로 답이 오는 모델 고르기 */
+  async warmup() {
+    const pool = await this.candidates();
+    for (let i = 0; i < pool.length; i++) {
+      const t0 = Date.now();
+      try {
+        const r = await this.fetchT(`${BASE}/models/${pool[i]}:generateContent`, {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json' } }),
+        }, 45000);
+        if (r.ok) { this.mi = i; this.log(`모델 선택: ${pool[i]} (응답 ${((Date.now() - t0) / 1000).toFixed(1)}초)`); return pool[i]; }
+        this.log(`모델 ${pool[i]} 사용 불가 (${r.status})`);
+      } catch (e) { this.log(`모델 ${pool[i]} 응답 없음 (${e.name})`); }
+    }
+    throw new Error('지금 답하는 Gemini 모델이 없습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
+
+  switchModel(why) {
+    if (!this.models || this.mi + 1 >= this.models.length) return false;
+    this.mi++;
+    this.log(`모델 교체 → ${this.model} (${why})`);
+    return true;
   }
 
   /** prompt + 이미지들 → JSON 객체 */
   async json(prompt, images = [], { temperature = 0 } = {}) {
-    const model = await this.pickModel();
+    if (!this.models) await this.warmup();
     const parts = [{ text: prompt }];
     for (const img of images) parts.push({ inline_data: { mime_type: img.mime || 'image/png', data: img.base64 } });
-    const body = { contents: [{ role: 'user', parts }], generationConfig: { temperature, responseMimeType: 'application/json' } };
-    for (let attempt = 0; attempt < 6; attempt++) {
+    const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { temperature, responseMimeType: 'application/json' } });
+    let failsOnModel = 0;
+    for (let attempt = 0; attempt < 12; attempt++) {
       const wait = this.last + this.minIntervalMs - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       this.last = Date.now();
       this.calls++;
-      const r = await fetch(`${BASE}/models/${model}:generateContent`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey }, body: JSON.stringify(body),
-      });
-      if (r.status === 429 || r.status >= 500) {
-        const t = await r.text();
-        const backoff = Math.min(60000, 5000 * 2 ** attempt);
-        this.log(`재시도 ${attempt + 1} (${r.status}) ${backoff / 1000}초 대기: ${t.slice(0, 160)}`);
-        if (r.status === 429 && /per day|PerDay|daily/i.test(t)) throw new Error('오늘의 무료 사용량을 다 썼습니다 (하루 한도).');
-        await new Promise((res) => setTimeout(res, backoff));
+      this.callsByModel[this.model] = (this.callsByModel[this.model] || 0) + 1;
+      const t0 = Date.now();
+      let r, text;
+      try {
+        r = await this.fetchT(`${BASE}/models/${this.model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey }, body }, this.timeoutMs);
+        text = await r.text();
+      } catch (e) {
+        failsOnModel++;
+        this.log(`  응답 없음 ${Math.round((Date.now() - t0) / 1000)}초 (${e.name}) — 재시도`);
+        if (failsOnModel >= 2 && this.switchModel('응답 없음 반복')) failsOnModel = 0;
         continue;
       }
-      if (!r.ok) throw new Error(`Gemini 오류 ${r.status}: ${(await r.text()).slice(0, 300)}`);
-      const j = await r.json();
-      const text = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
-      if (!text) throw new Error('Gemini 응답이 비었습니다: ' + JSON.stringify(j).slice(0, 300));
-      return parseJsonLoose(text);
+      const sec = Math.round((Date.now() - t0) / 1000);
+      if (r.status === 429) {
+        if (/per.?day|PerDay|daily/i.test(text)) {
+          if (this.switchModel('이 모델의 하루 한도 소진')) { failsOnModel = 0; continue; }
+          throw new Error('오늘의 무료 사용량을 다 썼습니다 (하루 한도).');
+        }
+        this.log(`  분당 한도 — 30초 대기`);
+        await new Promise((res) => setTimeout(res, 30000));
+        continue;
+      }
+      if (r.status >= 500) {
+        failsOnModel++;
+        this.log(`  ${r.status} (${sec}초) ${text.slice(0, 80).replace(/\s+/g, ' ')}`);
+        if (failsOnModel >= 3 && this.switchModel(`${r.status} 반복`)) { failsOnModel = 0; continue; }
+        await new Promise((res) => setTimeout(res, Math.min(30000, 5000 * 2 ** (failsOnModel - 1))));
+        continue;
+      }
+      if (!r.ok) throw new Error(`Gemini 오류 ${r.status}: ${text.slice(0, 300)}`);
+      const j = JSON.parse(text);
+      const out = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+      if (!out) {
+        this.log(`  빈 응답 (${j.candidates?.[0]?.finishReason || '?'}) — 재시도`);
+        continue;
+      }
+      try {
+        const parsed = parseJsonLoose(out);
+        this.log(`  AI ${this.calls}회째 ${this.model} ${sec}초`);
+        return parsed;
+      } catch (e) {
+        this.log(`  JSON 아님 — 재시도: ${out.slice(0, 80)}`);
+        continue;
+      }
     }
     throw new Error('Gemini 호출이 계속 실패했습니다.');
   }

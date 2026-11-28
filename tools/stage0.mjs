@@ -85,7 +85,7 @@ for (const c of cases()) {
 
 // 보고서
 const cats = ['음높이', '길이', '쉼표', '붙임줄', '가사', '코드', '코드 위치', '음표 빠짐·추가', '조표·박자표', '마디 수', '반복·기호'];
-let md = `# 0단계 시험 결과 — ${stage}계단\n\n- 실행 시각(UTC): ${new Date().toISOString()}\n- 모델: ${client ? client.model : '(없음)'}\n- AI 호출 합계: ${client ? client.calls : 0}회\n`;
+let md = `# 0단계 시험 결과 — ${stage}계단\n\n- 실행 시각(UTC): ${new Date().toISOString()}\n- 모델: ${client ? client.model : '(없음)'}\n- AI 호출 합계: ${client ? client.calls : 0}회 (모델별 ${client ? JSON.stringify(client.callsByModel) : '-'})\n`;
 if (stopReason) md += `- **중단:** ${stopReason}\n`;
 const done = rows.filter((r) => !r.failed);
 md += `- 합격 여부(틀린 곳 0개): **${done.length === rows.length && done.every((r) => r.errors === 0) ? '합격' : '불합격'}**\n\n`;
