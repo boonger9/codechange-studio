@@ -41,6 +41,9 @@ export class GeminiClient {
     let pool = names.filter((n) => /flash/.test(n) && !/lite|image|tts|audio|live|embedding|preview|exp|thinking/.test(n));
     if (!pool.length) pool = names.filter((n) => /flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
     pool.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
+    // 붐빌 때를 대비한 예비 후보: flash-lite (정확도는 시험으로 따로 확인)
+    const lite = names.filter((n) => /flash-?lite/.test(n) && !/image|tts|audio|live|embedding|preview|exp/.test(n)).sort((a, b) => ver(b) - ver(a));
+    pool = [...pool, ...lite.filter((n) => !pool.includes(n))];
     if (!pool.length) throw new Error('쓸 수 있는 Gemini 모델을 찾지 못했습니다: ' + names.join(', '));
     this.models = pool;
     this.log(`모델 후보: ${pool.join(', ')}`);
