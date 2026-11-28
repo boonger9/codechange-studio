@@ -1,0 +1,54 @@
+# 합치기 시험: homr(음표) + Gemini(가사·코드·글자 기호)
+name: 합치기 시험
+on:
+  workflow_dispatch:
+    inputs:
+      sheets: { description: '시험지 폴더', default: 'tests/sheets/A' }
+      only: { description: '특정 곡만 (예: 01)', default: '' }
+      model: { description: 'Gemini 모델 (비우면 자동)', default: '' }
+      use_cache: { description: '저장된 AI 읽기 재사용 (yes/no)', default: 'no' }
+permissions:
+  contents: write
+concurrency: hybrid
+jobs:
+  hybrid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      SHEETS: ${{ github.event.inputs.sheets }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: npm ci
+      - name: 글꼴
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+          mkdir -p ~/.fonts && curl -sfL -o ~/.fonts/Leipzig.otf https://raw.githubusercontent.com/rism-digital/leipzig/main/Leipzig.otf && fc-cache -f >/dev/null
+      - name: homr 설치·실행
+        run: |
+          python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" onnxruntime
+          mkdir -p out/homr
+          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue; cp "$f" out/homr/; done
+          for f in out/homr/*.png out/homr/*.jpg; do [ -f "$f" ] || continue
+            if [ -n "${{ github.event.inputs.only }}" ] && [[ "$f" != *"answer_${{ github.event.inputs.only }}"* ]]; then continue; fi
+            echo "== $f"; timeout 1200 /tmp/v-homr/bin/homr "$f" 2>&1 | grep -v libcu | tail -2 || echo "실패 $f"
+          done
+      - name: 합치기·채점
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          A="--sheets $SHEETS --homr out/homr"
+          [ -n "${{ github.event.inputs.only }}" ] && A="$A --only ${{ github.event.inputs.only }}"
+          [ -n "${{ github.event.inputs.model }}" ] && A="$A --model ${{ github.event.inputs.model }}"
+          [ "${{ github.event.inputs.use_cache }}" = "yes" ] && A="$A --use-cache"
+          node tools/hybrid.mjs $A
+      - name: 결과 저장
+        if: always()
+        run: |
+          mkdir -p results/homr-out && cp out/homr/*.musicxml results/homr-out/ 2>/dev/null || true
+          git config user.name "codechange-studio-bot"; git config user.email "actions@users.noreply.github.com"
+          git add results && git commit -m "합치기 시험 결과 [skip ci]" || true
+          git pull --rebase -q && git push || echo "푸시 실패"

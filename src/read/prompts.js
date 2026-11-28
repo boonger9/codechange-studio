@@ -14,8 +14,9 @@ JSON item formats inside a measure's "items" array, in left-to-right order:
   * "lyrics": the syllable printed under this note for each lyric line, top line first. Use "" for a line with no syllable here.
     For a note that is the continuation of a tie, use [].
 - Rest: {"rest":"q"} (same duration codes, dots allowed).
-- Chord symbol: {"chord":"D/F#"} placed immediately BEFORE the note (or rest) it is printed above.
+- Chord symbol: {"chord":"D/F#","syl":"가"} placed immediately BEFORE the note (or rest) it is printed above.
   Copy it exactly; write ♯ as "#" and ♭ as "b" (e.g. "Gmaj7", "Bbsus4", "Ab/C", "E7(b9)", "N.C.").
+  "syl" = the first-line lyric syllable printed directly BELOW that chord (under the same note), or "" if there is none.
 Measure fields: {"repeatStart":bool,"repeatEnd":bool,"ending":null or "1"/"2" (volta bracket number over this measure),
  "barEnd":"normal"|"double"|"final" ("final" = thin+thick line WITHOUT repeat dots), "segno":bool, "coda":bool,
  "texts":[words printed above the staff such as "Fine", "D.S. al Fine", "D.C. al Fine", exactly as printed],

@@ -1,0 +1,84 @@
+// 합치기 시험: homr(음표) + AI(가사·코드·글자) → 채점
+// 사용: node tools/hybrid.mjs --sheets tests/sheets/A --homr out/homr [--only 01] [--model 이름] [--use-cache]
+import fs from 'node:fs';
+import path from 'node:path';
+import { ensureXml, parseMusicXml } from '../src/core/index.js';
+import { compareScores } from '../src/core/score.js';
+import { GeminiClient } from '../src/read/gemini.js';
+import { splitSystems } from '../src/read/imageprep.js';
+import { systemPrompt } from '../src/read/prompts.js';
+import { musicXmlToSheet, sheetToMusicXml } from '../src/read/sheetjson.js';
+import { mergeSheets } from '../src/read/merge.js';
+
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
+const sheetsDir = args.sheets || 'tests/sheets/A';
+const homrDir = args.homr || 'out/homr';
+await ensureXml();
+const log = (s) => console.log(s);
+const client = process.env.GEMINI_API_KEY ? new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, model: args.model && args.model !== true ? args.model : null, log }) : null;
+const cacheDir = 'results/ai-cache';
+fs.mkdirSync(cacheDir, { recursive: true });
+
+const sheets = fs.readdirSync(sheetsDir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort().filter((f) => !args.only || f.includes(`answer_${args.only}`));
+const cats = ['음높이', '길이', '쉼표', '붙임줄', '가사', '코드', '코드 위치', '음표 빠짐·추가', '조표·박자표', '마디 수', '반복·기호'];
+const rows = [];
+for (const s of sheets) {
+  const stem = s.replace(/\.[^.]+$/, '');
+  const id = s.match(/answer_\d\d/)[0];
+  const answer = parseMusicXml(fs.readFileSync(`tests/fixtures/${id}.musicxml`, 'utf8'));
+  const row = { sheet: s };
+  const t0 = Date.now();
+  const calls0 = client ? client.calls : 0;
+  try {
+    // AI 줄별 읽기 (캐시 있으면 재사용)
+    const cacheFile = `${cacheDir}/${stem}.json`;
+    let aiSheet;
+    if (args['use-cache'] && fs.existsSync(cacheFile)) aiSheet = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    else {
+      if (!client) throw new Error('GEMINI_API_KEY 없음');
+      const sp = await splitSystems(fs.readFileSync(path.join(sheetsDir, s)));
+      aiSheet = { title: '', keySignature: null, time: null, measures: [], model: null };
+      for (const png of sp.systems) {
+        const r = await client.json(systemPrompt(), [{ mime: 'image/png', base64: png.toString('base64') }]);
+        if (!aiSheet.keySignature && r.keySignature) aiSheet.keySignature = r.keySignature;
+        if (!aiSheet.time && r.time) aiSheet.time = r.time;
+        aiSheet.measures.push(...(r.measures || []));
+      }
+      aiSheet.model = client.model;
+      fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
+    }
+    row.model = aiSheet.model;
+    // AI 혼자
+    const aiAlone = sheetToMusicXml({ ...aiSheet, keySignature: aiSheet.keySignature || { sharps: 0, flats: 0 }, time: aiSheet.time || '4/4' });
+    row.aiAlone = compareScores(answer, parseMusicXml(aiAlone.xml)).total;
+    // homr 혼자
+    const homrFile = fs.readdirSync(homrDir).find((f) => f.startsWith(stem) && /\.(musicxml|xml)$/.test(f));
+    if (!homrFile) throw new Error('homr 결과 없음');
+    const omrSheet = musicXmlToSheet(parseMusicXml(fs.readFileSync(path.join(homrDir, homrFile), 'utf8')));
+    row.homrAlone = compareScores(answer, parseMusicXml(sheetToMusicXml(omrSheet).xml)).total;
+    // 합치기
+    const m = mergeSheets(omrSheet, aiSheet);
+    const { xml } = sheetToMusicXml(m.sheet);
+    fs.mkdirSync('results/hybrid-xml', { recursive: true });
+    fs.writeFileSync(`results/hybrid-xml/${stem}.musicxml`, xml);
+    const g = compareScores(answer, parseMusicXml(xml));
+    Object.assign(row, { errors: g.total, byCategory: g.count, details: g.details.slice(0, 20), suspects: m.suspects, notes: m.notes });
+  } catch (e) { row.failed = e.message; }
+  row.calls = (client ? client.calls : 0) - calls0;
+  row.seconds = Math.round((Date.now() - t0) / 1000);
+  rows.push(row);
+  log(`${row.failed ? '실패 ' + row.failed : `합치기 ${row.errors}개 (AI 혼자 ${row.aiAlone}, homr 혼자 ${row.homrAlone})`}  ${s}  AI ${row.calls}회 ${row.seconds}초`);
+}
+let md = `# 합치기 시험 — ${sheetsDir} — ${new Date().toISOString()}\n\n- 모델: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].join(', ') || '(캐시/없음)'}\n- AI 호출: ${client ? client.calls : 0}회\n\n`;
+md += `| 시험지 | 합치기 틀린 곳 | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 5)}\n`;
+for (const r of rows) md += `| ${r.sheet} | ${r.failed ? '실패' : r.errors} | ${r.aiAlone ?? '-'} | ${r.homrAlone ?? '-'} | ${cats.map((k) => (r.byCategory ? r.byCategory[k] : '-')).join(' | ')} | ${r.suspects ? r.suspects.length : '-'} |\n`;
+md += `\n**합계: 합치기 ${rows.reduce((a, r) => a + (r.errors || 0), 0)}개 / AI 혼자 ${rows.reduce((a, r) => a + (r.aiAlone || 0), 0)}개 / homr 혼자 ${rows.reduce((a, r) => a + (r.homrAlone || 0), 0)}개 (실패 ${rows.filter((r) => r.failed).length})**\n\n## 틀린 곳\n`;
+for (const r of rows) {
+  if (r.failed) { md += `- ${r.sheet}: 실패 — ${r.failed}\n`; continue; }
+  for (const d of r.details || []) md += `- ${r.sheet} [${d.cat}] ${d.where}: 정답 \`${d.expected}\` / 결과 \`${d.actual}\`\n`;
+  for (const sp of r.suspects || []) md += `  - (의심 표시) ${sp.index + 1}번째 마디: ${sp.why}\n`;
+  for (const n of r.notes || []) md += `  - (참고) ${n}\n`;
+}
+fs.writeFileSync('results/HYBRID-LATEST.md', md);
+fs.writeFileSync(`results/hybrid-${path.basename(sheetsDir)}-${Date.now()}.json`, JSON.stringify(rows, null, 1));
+console.log('\n' + md.split('## 틀린 곳')[0]);
