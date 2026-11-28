@@ -1,0 +1,51 @@
+# 0단계 시험: Gemini 무료 API로 시험지를 읽고 자동 채점.
+# 실행 방법 ① Actions 탭 → "0단계 시험" → Run workflow  ② tests/stage0-request.json 을 바꿔서 올리기
+name: 0단계 시험
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: '계단 (A, A2, B, C, all)'
+        default: 'A'
+      model:
+        description: 'Gemini 모델 이름 (비우면 자동 선택)'
+        default: ''
+  push:
+    paths: ['tests/stage0-request.json']
+permissions:
+  contents: write
+concurrency: stage0
+jobs:
+  stage0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: 도구·글꼴 설치
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils fonts-noto-cjk >/dev/null
+          mkdir -p ~/.fonts && curl -sfL -o ~/.fonts/Leipzig.otf https://raw.githubusercontent.com/rism-digital/leipzig/main/Leipzig.otf && fc-cache -f >/dev/null
+      - run: npm ci
+      - name: 자동 테스트 (키 바꾸기·채점기)
+        run: node --test tests/unit/*.test.mjs
+      - name: 시험 실행
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          STAGE="${{ github.event.inputs.stage }}"; MODEL="${{ github.event.inputs.model }}"
+          if [ -z "$STAGE" ] && [ -f tests/stage0-request.json ]; then
+            STAGE=$(node -p "require('./tests/stage0-request.json').stage||'A'"); MODEL=$(node -p "require('./tests/stage0-request.json').model||''")
+          fi
+          node tools/stage0.mjs --stage "${STAGE:-A}" ${MODEL:+--model "$MODEL"} | tee results-run.log
+      - name: 결과 저장 (results 폴더에 기록)
+        if: always()
+        run: |
+          git config user.name "codechange-studio-bot"; git config user.email "actions@users.noreply.github.com"
+          git add results || true
+          git commit -m "0단계 시험 결과 [skip ci]" || echo "새 결과 없음"
+          git push || echo "푸시 실패"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: stage0-results, path: 'results/' }

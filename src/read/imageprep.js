@@ -1,0 +1,121 @@
+// P1 사진 다듬기 (Node: sharp). 기울기 보정 + 오선 줄(시스템)별로 자르기 + 품질 검사
+import sharp from 'sharp';
+
+const WORK_W = 1200; // 분석용 축소 폭
+
+// 조명 고르게: 원본 ÷ 크게 흐린 배경 (그림자·누런 종이 보정)
+async function normalizedGray(buf, width, angle = 0) {
+  const base = sharp(buf).rotate().flatten({ background: '#ffffff' }).resize({ width }).rotate(angle, { background: '#ffffff' }).greyscale();
+  const { data, info } = await base.clone().raw().toBuffer({ resolveWithObject: true });
+  const bg = await sharp(data, { raw: { width: info.width, height: info.height, channels: 1 } }).blur(Math.max(8, width / 40)).raw().toBuffer();
+  const out = Buffer.alloc(data.length);
+  for (let i = 0; i < data.length; i++) out[i] = Math.min(255, Math.round((data[i] * 255) / Math.max(1, bg[i])));
+  return { data: out, w: info.width, h: info.height };
+}
+async function gray(buf, width) {
+  return normalizedGray(buf, width, 0);
+}
+
+// 행마다 평균 어두움 (가운데 80%만 봄: 사진 테두리·그림자 영향 줄이기)
+function rowDarkness(img) {
+  const rows = new Float64Array(img.h);
+  const x0 = Math.floor(img.w * 0.1), x1 = Math.ceil(img.w * 0.9);
+  for (let y = 0; y < img.h; y++) {
+    let c = 0;
+    for (let x = x0; x < x1; x++) c += 255 - img.data[y * img.w + x];
+    rows[y] = c / ((x1 - x0) * 255);
+  }
+  return thinLines(rows);
+}
+
+// 얇은 가로줄만 남기기: 위아래 이웃보다 진한 정도 (넓은 그림자·종이 가장자리는 지워짐)
+function thinLines(rows, k = 3) {
+  const t = new Float64Array(rows.length);
+  for (let y = k; y < rows.length - k; y++) t[y] = Math.max(0, rows[y] - (rows[y - k] + rows[y + k]) / 2);
+  return t;
+}
+
+/** 오선 가로줄이 가장 또렷해지는 각도 찾기 (-5°~5°, 1° 간격 → 0.25° 간격) */
+export async function estimateSkew(buf) {
+  const n = await normalizedGray(buf, 800, 0);
+  const png = await sharp(n.data, { raw: { width: n.w, height: n.h, channels: 1 } }).png().toBuffer();
+  const scoreAt = async (a) => {
+    const { data, info } = await sharp(png).rotate(a, { background: '#ffffff' }).greyscale().extractChannel(0).raw().toBuffer({ resolveWithObject: true });
+    let score = 0;
+    for (const v of rowDarkness({ data, w: info.width, h: info.height })) score += v * v;
+    return score;
+  };
+  let best = { a: 0, s: -1 };
+  for (let a = -5; a <= 5; a += 1) { const sc = await scoreAt(a); if (sc > best.s) best = { a, s: sc }; }
+  const center = best.a;
+  for (let a = center - 0.75; a <= center + 0.751; a += 0.25) { const sc = await scoreAt(a); if (sc > best.s) best = { a, s: sc }; }
+  return Math.round(best.a * 100) / 100;
+}
+
+/** 품질 검사: 해상도·밝기·흐림. 미달이면 사용자에게 다시 찍기 안내 */
+export async function qualityCheck(buf) {
+  const meta = await sharp(buf).metadata();
+  const st = await sharp(buf).greyscale().stats();
+  const problems = [];
+  const w = meta.autoOrient?.width || meta.width;
+  if (w < 1000) problems.push('사진 해상도가 낮습니다. 더 가까이, 또는 원본 파일로 올려 주세요.');
+  const mean = st.channels[0].mean;
+  if (mean < 110) problems.push('사진이 어둡습니다. 밝은 곳에서 다시 찍어 주세요.');
+  // 선명도: 라플라시안 분산 근사
+  const { data, info } = await sharp(buf).greyscale().resize({ width: 1000 }).raw().toBuffer({ resolveWithObject: true });
+  let sum = 0, sum2 = 0, n = 0;
+  for (let y = 1; y < info.height - 1; y++) for (let x = 1; x < info.width - 1; x++) {
+    const i = y * info.width + x;
+    const l = 4 * data[i] - data[i - 1] - data[i + 1] - data[i - info.width] - data[i + info.width];
+    sum += l; sum2 += l * l; n++;
+  }
+  const variance = sum2 / n - (sum / n) ** 2;
+  if (variance < 4) problems.push('사진이 너무 흐립니다. 흔들리지 않게 다시 찍어 주세요.');
+  const warnings = variance < 60 ? ['사진이 조금 흐립니다. 결과가 부정확할 수 있어요.'] : [];
+  return { ok: problems.length === 0, problems, warnings, sharpness: Math.round(variance), brightness: Math.round(mean), width: w };
+}
+
+/** 오선 5줄 묶음(스태프) 찾기 → 시스템 단위 띠로 자르기 */
+export async function splitSystems(buf, { angle = null } = {}) {
+  const a = angle === null ? await estimateSkew(buf) : angle;
+  const straight = await sharp(buf).rotate().flatten({ background: '#ffffff' }).rotate(a, { background: '#ffffff' }).png().toBuffer();
+  const img = await gray(straight, WORK_W);
+  const rows = rowDarkness(img);
+  // 오선 줄 후보: 가장 진한 행들의 절반 이상 진한 행 (흐린 사진에도 맞춰짐)
+  const sorted = Array.from(rows).sort((p, q) => q - p);
+  const peak = sorted[Math.min(sorted.length - 1, Math.floor(img.h * 0.005))];
+  const thr = Math.max(0.03, peak * 0.22);
+  const lineRows = [];
+  for (let y = 0; y < img.h; y++) if (rows[y] > thr) lineRows.push(y);
+  // 붙어 있는 행 합치기 → 줄 중심
+  const lines = [];
+  for (const y of lineRows) {
+    const last = lines[lines.length - 1];
+    if (last && y - last.end <= 2) last.end = y; else lines.push({ start: y, end: y });
+  }
+  const centers = lines.map((l) => (l.start + l.end) / 2);
+  // 5줄씩 묶기: 간격이 비슷한 연속 5줄
+  const staves = [];
+  for (let i = 0; i + 4 < centers.length;) {
+    const g = centers.slice(i, i + 5);
+    const gaps = g.slice(1).map((v, k) => v - g[k]);
+    const avg = gaps.reduce((s, v) => s + v, 0) / 4;
+    if (gaps.every((x) => Math.abs(x - avg) < avg * 0.35) && avg > 3) { staves.push({ top: g[0], bottom: g[4], space: avg }); i += 5; }
+    else i++;
+  }
+  const meta = await sharp(straight).metadata();
+  const scale = meta.width / img.w;
+  const bands = staves.map((s, k) => {
+    const prevBottom = k === 0 ? 0 : staves[k - 1].bottom;
+    const nextTop = k === staves.length - 1 ? img.h : staves[k + 1].top;
+    const h5 = s.bottom - s.top;
+    const top = k === 0 ? Math.max(0, s.top - Math.min((s.top - prevBottom) * 0.6, h5 * 2.5)) : prevBottom + (s.top - prevBottom) * 0.45;
+    const bottom = k === staves.length - 1 ? Math.min(img.h, s.bottom + Math.min((nextTop - s.bottom) * 0.6, h5 * 3)) : s.bottom + (nextTop - s.bottom) * 0.55;
+    return { top: Math.floor(top * scale), bottom: Math.ceil(bottom * scale) };
+  });
+  const crops = [];
+  for (const b of bands) {
+    crops.push(await sharp(straight).extract({ left: 0, top: b.top, width: meta.width, height: Math.max(1, Math.min(meta.height, b.bottom) - b.top) }).png().toBuffer());
+  }
+  return { angle: a, page: straight, systems: crops, staffSpace: staves.length ? (staves[0].space * scale) : null };
+}
