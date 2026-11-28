@@ -56,9 +56,9 @@ export class GeminiClient {
         const r = await this.fetchT(`${BASE}/models/${pool[i]}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json' } }),
-        }, 45000);
+        }, 90000);
         if (r.ok) { this.mi = i; this.log(`모델 선택: ${pool[i]} (응답 ${((Date.now() - t0) / 1000).toFixed(1)}초)`); return pool[i]; }
-        this.log(`모델 ${pool[i]} 사용 불가 (${r.status})`);
+        this.log(`모델 ${pool[i]} 사용 불가 (${r.status}) ${(await r.text()).slice(0, 160).replace(/\s+/g, ' ')}`);
       } catch (e) { this.log(`모델 ${pool[i]} 응답 없음 (${e.name})`); }
     }
     throw new Error('지금 답하는 Gemini 모델이 없습니다. 잠시 뒤 다시 시도해 주세요.');
