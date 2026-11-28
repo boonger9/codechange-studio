@@ -1,7 +1,7 @@
 // 자동 받아 적기 순서 P1~P7 (설계서 §5). AI 호출은 client.json() 하나로만 한다.
 import { qualityCheck, splitSystems } from './imageprep.js';
 import { systemPrompt, pagePrompt, judgePrompt, comparePrompt } from './prompts.js';
-import { sheetToMusicXml } from './sheetjson.js';
+import { sheetToMusicXml, sanitizeSheet } from './sheetjson.js';
 
 const b64 = (buf) => ({ mime: 'image/png', base64: Buffer.from(buf).toString('base64') });
 
@@ -87,7 +87,7 @@ export async function readScore(pages, o) {
     report.warnings.push('두 번 읽은 마디 수가 달랐습니다.');
   }
 
-  const build = () => sheetToMusicXml({ title, keySignature: keySignature || { sharps: 0, flats: 0 }, time: time || '4/4', measures: A.map((x) => x.m) });
+  const build = () => sheetToMusicXml(sanitizeSheet({ title, keySignature: keySignature || { sharps: 0, flats: 0 }, time: time || '4/4', measures: A.map((x) => x.m) }).sheet);
 
   // P5 규칙 검사 → 문제 마디 다시 읽기 (최대 2회)
   for (let round = 1; round <= 2; round++) {

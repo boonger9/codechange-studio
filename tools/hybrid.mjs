@@ -7,7 +7,7 @@ import { compareScores } from '../src/core/score.js';
 import { GeminiClient } from '../src/read/gemini.js';
 import { splitSystems } from '../src/read/imageprep.js';
 import { systemPrompt } from '../src/read/prompts.js';
-import { musicXmlToSheet, sheetToMusicXml } from '../src/read/sheetjson.js';
+import { musicXmlToSheet, sheetToMusicXml, sanitizeSheet } from '../src/read/sheetjson.js';
 import { mergeSheets } from '../src/read/merge.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
@@ -48,6 +48,9 @@ for (const s of sheets) {
       fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
     }
     row.model = aiSheet.model;
+    const san = sanitizeSheet(aiSheet);
+    aiSheet = san.sheet;
+    row.dropped = san.dropped.length;
     // AI 혼자
     const aiAlone = sheetToMusicXml({ ...aiSheet, keySignature: aiSheet.keySignature || { sharps: 0, flats: 0 }, time: aiSheet.time || '4/4' });
     row.aiAlone = compareScores(answer, parseMusicXml(aiAlone.xml)).total;

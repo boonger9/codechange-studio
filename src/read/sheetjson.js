@@ -47,6 +47,24 @@ function chordXml(sym) {
   return x + '</harmony>';
 }
 
+/** AI가 준 JSON 정리: 필요한 칸이 빠진 항목은 버리고 기록 (프로그램이 멈추지 않게) */
+export function sanitizeSheet(sheet) {
+  const dropped = [];
+  const ok = (code) => typeof code === 'string' && /^(w|h|q|8|16|32)\.*$/.test(code.trim());
+  const measures = (sheet.measures || []).filter((m) => m && typeof m === 'object').map((m, i) => {
+    const items = (Array.isArray(m.items) ? m.items : []).filter((it) => {
+      if (!it || typeof it !== 'object') { dropped.push({ index: i, why: '항목 형식 이상' }); return false; }
+      if (it.chord !== undefined) return typeof it.chord === 'string' && it.chord.trim() !== '';
+      if (it.rest !== undefined) { if (ok(it.rest)) { it.rest = it.rest.trim(); return true; } dropped.push({ index: i, why: `쉼표 길이 "${it.rest}"` }); return false; }
+      if (typeof it.pos === 'string' && /^[A-G]\d$/.test(it.pos.trim()) && ok(it.dur)) { it.pos = it.pos.trim(); it.dur = it.dur.trim(); return true; }
+      dropped.push({ index: i, why: `음표 칸 빠짐 (${JSON.stringify(it).slice(0, 60)})` });
+      return false;
+    });
+    return { ...m, items };
+  });
+  return { sheet: { ...sheet, measures }, dropped };
+}
+
 /** 시트 JSON → MusicXML. 문제가 있으면 issues에 담아 돌려줌 (조용히 고치지 않음) */
 export function sheetToMusicXml(sheet) {
   const issues = [];
