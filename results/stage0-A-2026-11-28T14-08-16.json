@@ -1,0 +1,45 @@
+{
+  "stage": "A",
+  "rows": [
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_01_p1.png",
+      "kind": "image",
+      "failed": "GEMINI_API_KEY가 없어 AI 읽기를 할 수 없습니다.",
+      "calls": 0,
+      "seconds": 0
+    },
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_02_p1.png",
+      "kind": "image",
+      "failed": "GEMINI_API_KEY가 없어 AI 읽기를 할 수 없습니다.",
+      "calls": 0,
+      "seconds": 0
+    },
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_03_p1.png",
+      "kind": "image",
+      "failed": "GEMINI_API_KEY가 없어 AI 읽기를 할 수 없습니다.",
+      "calls": 0,
+      "seconds": 0
+    },
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_04_p1.png",
+      "kind": "image",
+      "failed": "GEMINI_API_KEY가 없어 AI 읽기를 할 수 없습니다.",
+      "calls": 0,
+      "seconds": 0
+    },
+    {
+      "stage": "A",
+      "file": "tests/sheets/A/answer_05_p1.png",
+      "kind": "image",
+      "failed": "GEMINI_API_KEY가 없어 AI 읽기를 할 수 없습니다.",
+      "calls": 0,
+      "seconds": 0
+    }
+  ]
+}
