@@ -1,4 +1,4 @@
-# 후보 비교 시험 — 2026-11-28 15:40 UTC — tests/sheets/B
+# 후보 비교 시험 — 2026-11-28 15:50 UTC — tests/sheets/B
 설치 파일: https://github.com/Audiveris/audiveris/releases/download/5.11.0/Audiveris-5.11.0-ubuntu24.04-x86_64.deb
 ## audiveris
 
@@ -80,55 +80,119 @@
 
 </details>
 
-## oemer
-
-| 시험지 | 틀린 곳 | 음높이 | 길이 | 쉼표 | 붙임줄 | 가사 | 코드 | 코드 위치 | 음표 빠짐·추가 | 조표·박자표 | 마디 수 | 반복·기호 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| answer_01_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_01_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_01_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| **합계** | **0** (실패 15) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-
-<details><summary>틀린 곳 예시</summary>
-
-
-</details>
-
 ## homr
 
 | 시험지 | 틀린 곳 | 음높이 | 길이 | 쉼표 | 붙임줄 | 가사 | 코드 | 코드 위치 | 음표 빠짐·추가 | 조표·박자표 | 마디 수 | 반복·기호 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| answer_01_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_01_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_01_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_02_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_03_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_04_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b1_rotate.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b2_blur.png | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| answer_05_b3_shadow.jpg | 결과 파일 없음 | - | - | - | - | - | - | - | - | - | - | - |
-| **합계** | **0** (실패 15) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| answer_01_b1_rotate.jpg | 37 | 0 | 0 | 0 | 0 | 24 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_01_b2_blur.png | 37 | 0 | 0 | 0 | 0 | 24 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_01_b3_shadow.jpg | 37 | 0 | 0 | 0 | 0 | 24 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_02_b1_rotate.jpg | 69 | 0 | 0 | 0 | 0 | 56 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_02_b2_blur.png | 69 | 0 | 0 | 0 | 0 | 56 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_02_b3_shadow.jpg | 69 | 0 | 0 | 0 | 0 | 56 | 13 | 0 | 0 | 0 | 0 | 0 |
+| answer_03_b1_rotate.jpg | 66 | 0 | 0 | 0 | 0 | 49 | 17 | 0 | 0 | 0 | 0 | 0 |
+| answer_03_b2_blur.png | 66 | 0 | 0 | 0 | 0 | 49 | 17 | 0 | 0 | 0 | 0 | 0 |
+| answer_03_b3_shadow.jpg | 66 | 0 | 0 | 0 | 0 | 49 | 17 | 0 | 0 | 0 | 0 | 0 |
+| answer_04_b1_rotate.jpg | 46 | 0 | 0 | 0 | 0 | 31 | 14 | 0 | 0 | 0 | 0 | 1 |
+| answer_04_b2_blur.png | 46 | 0 | 0 | 0 | 0 | 30 | 14 | 0 | 1 | 0 | 0 | 1 |
+| answer_04_b3_shadow.jpg | 46 | 0 | 0 | 0 | 0 | 31 | 14 | 0 | 0 | 0 | 0 | 1 |
+| answer_05_b1_rotate.jpg | 56 | 0 | 0 | 0 | 0 | 36 | 17 | 0 | 0 | 0 | 0 | 3 |
+| answer_05_b2_blur.png | 56 | 0 | 0 | 0 | 0 | 36 | 17 | 0 | 0 | 0 | 0 | 3 |
+| answer_05_b3_shadow.jpg | 56 | 0 | 0 | 0 | 0 | 36 | 17 | 0 | 0 | 0 | 0 | 3 |
+| **합계** | **822** (실패 0) | 0 | 0 | 0 | 0 | 587 | 222 | 0 | 1 | 0 | 0 | 12 |
 
 <details><summary>틀린 곳 예시</summary>
 
+- answer_01_b1_rotate.jpg [가사] 1마디 1절: 정답 `맑` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 1마디 1절: 정답 `아` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 1마디 1절: 정답 `침` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 2마디 1절: 정답 `해` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 2마디 1절: 정답 `가` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 1마디 1절: 정답 `맑` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 1마디 1절: 정답 `아` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 1마디 1절: 정답 `침` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 2마디 1절: 정답 `해` / 결과 `(없음)`
+- answer_01_b2_blur.png [가사] 2마디 1절: 정답 `가` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 1마디 1절: 정답 `맑` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 1마디 1절: 정답 `아` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 1마디 1절: 정답 `침` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 2마디 1절: 정답 `해` / 결과 `(없음)`
+- answer_01_b3_shadow.jpg [가사] 2마디 1절: 정답 `가` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 0마디 1절: 정답 `주` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 0마디 2절: 정답 `어` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 1마디 1절: 정답 `의` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 1마디 2절: 정답 `둔` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_02_b1_rotate.jpg [가사] 1마디 2절: 정답 `밤` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 0마디 1절: 정답 `주` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 0마디 2절: 정답 `어` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 1마디 1절: 정답 `의` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 1마디 2절: 정답 `둔` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_02_b2_blur.png [가사] 1마디 2절: 정답 `밤` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 0마디 1절: 정답 `주` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 0마디 2절: 정답 `어` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 1마디 1절: 정답 `의` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 1마디 2절: 정답 `둔` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_02_b3_shadow.jpg [가사] 1마디 2절: 정답 `밤` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 1마디 1절: 정답 `산` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 1마디 1절: 정답 `을` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 2마디 1절: 정답 `넘` / 결과 `(없음)`
+- answer_03_b1_rotate.jpg [가사] 2마디 1절: 정답 `어` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 1마디 1절: 정답 `산` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 1마디 1절: 정답 `을` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 2마디 1절: 정답 `넘` / 결과 `(없음)`
+- answer_03_b2_blur.png [가사] 2마디 1절: 정답 `어` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 1마디 1절: 정답 `은` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 1마디 1절: 정답 `산` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 1마디 1절: 정답 `을` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 2마디 1절: 정답 `넘` / 결과 `(없음)`
+- answer_03_b3_shadow.jpg [가사] 2마디 1절: 정답 `어` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [반복·기호] 7마디: 정답 `7:bar-light-heavy` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [가사] 1마디 1절: 정답 `새` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [가사] 1마디 1절: 정답 `벽` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [가사] 1마디 1절: 정답 `빛` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [가사] 1마디 1절: 정답 `이` / 결과 `(없음)`
+- answer_04_b1_rotate.jpg [가사] 2마디 1절: 정답 `밝` / 결과 `(없음)`
+- answer_04_b2_blur.png [반복·기호] 7마디: 정답 `7:bar-light-heavy` / 결과 `(없음)`
+- answer_04_b2_blur.png [가사] 1마디 1절: 정답 `새` / 결과 `(없음)`
+- answer_04_b2_blur.png [가사] 1마디 1절: 정답 `벽` / 결과 `(없음)`
+- answer_04_b2_blur.png [가사] 1마디 1절: 정답 `빛` / 결과 `(없음)`
+- answer_04_b2_blur.png [가사] 1마디 1절: 정답 `이` / 결과 `(없음)`
+- answer_04_b2_blur.png [가사] 2마디 1절: 정답 `밝` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [반복·기호] 7마디: 정답 `7:bar-light-heavy` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [가사] 1마디 1절: 정답 `새` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [가사] 1마디 1절: 정답 `벽` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [가사] 1마디 1절: 정답 `빛` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [가사] 1마디 1절: 정답 `이` / 결과 `(없음)`
+- answer_04_b3_shadow.jpg [가사] 2마디 1절: 정답 `밝` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [반복·기호] 3마디: 정답 `3:segno` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [반복·기호] 8마디: 정답 `8:words:Fine` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [반복·기호] 8마디: 정답 `8:bar-light-heavy` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [가사] 1마디 1절: 정답 `하` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [가사] 1마디 1절: 정답 `늘` / 결과 `(없음)`
+- answer_05_b1_rotate.jpg [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
+- answer_05_b2_blur.png [반복·기호] 3마디: 정답 `3:segno` / 결과 `(없음)`
+- answer_05_b2_blur.png [반복·기호] 8마디: 정답 `8:words:Fine` / 결과 `(없음)`
+- answer_05_b2_blur.png [반복·기호] 8마디: 정답 `8:bar-light-heavy` / 결과 `(없음)`
+- answer_05_b2_blur.png [가사] 1마디 1절: 정답 `하` / 결과 `(없음)`
+- answer_05_b2_blur.png [가사] 1마디 1절: 정답 `늘` / 결과 `(없음)`
+- answer_05_b2_blur.png [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [반복·기호] 3마디: 정답 `3:segno` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [반복·기호] 8마디: 정답 `8:words:Fine` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [반복·기호] 8마디: 정답 `8:bar-light-heavy` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [가사] 1마디 1절: 정답 `하` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [가사] 1마디 1절: 정답 `늘` / 결과 `(없음)`
+- answer_05_b3_shadow.jpg [가사] 1마디 1절: 정답 `높` / 결과 `(없음)`
 
 </details>
 
