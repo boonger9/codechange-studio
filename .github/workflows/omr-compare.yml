@@ -53,7 +53,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 90
         run: |
-          pip install -q oemer
+          pip install -q oemer "onnxruntime==1.16.3"
           mkdir -p out/oemer
           for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue
             echo "== $f"; ( cd out/oemer && timeout 1200 oemer "$GITHUB_WORKSPACE/$f" 2>&1 | tail -3 ) || echo "실패 $f"
