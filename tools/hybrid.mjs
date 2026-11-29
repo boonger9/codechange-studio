@@ -6,7 +6,8 @@ import { ensureXml, parseMusicXml } from '../src/core/index.js';
 import { compareScores } from '../src/core/score.js';
 import { GeminiClient } from '../src/read/gemini.js';
 import { splitSystems } from '../src/read/imageprep.js';
-import { systemPrompt } from '../src/read/prompts.js';
+import { systemPrompt, lyricsPrompt } from '../src/read/prompts.js';
+import sharp from 'sharp';
 import { musicXmlToSheet, sheetToMusicXml, sanitizeSheet } from '../src/read/sheetjson.js';
 import { mergeSheets } from '../src/read/merge.js';
 import { homrPositions, geoAttach, markSystemEnds, reconcileChords } from '../src/read/geoalign.js';
@@ -16,7 +17,7 @@ const sheetsDir = args.sheets || 'tests/sheets/A';
 const homrDir = args.homr || 'out/homr';
 await ensureXml();
 const log = (s) => console.log(s);
-const client = process.env.GEMINI_API_KEY ? new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, model: args.model && args.model !== true ? args.model : null, log }) : null;
+const client = process.env.GEMINI_API_KEY ? new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, model: args.model && args.model !== true ? args.model : null, log, allowLite: !args['no-lite'] }) : null;
 const cacheDir = 'results/ai-cache';
 fs.mkdirSync(cacheDir, { recursive: true });
 
@@ -35,6 +36,9 @@ for (const s of sheets) {
     const cacheFile = `${cacheDir}/${stem}.json`;
     let aiSheet;
     if (args['use-cache'] && fs.existsSync(cacheFile)) aiSheet = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+    // 가벼운(lite) 모델로 읽은 캐시는 정식 모델만 쓰는 시험에서 다시 읽는다
+    if (aiSheet && args['no-lite'] && client && /lite/.test(aiSheet.model || '')) aiSheet = null;
+    if (aiSheet) {}
     else {
       if (!client) throw new Error('GEMINI_API_KEY 없음');
       const sp = await splitSystems(fs.readFileSync(path.join(sheetsDir, s)));
@@ -50,6 +54,22 @@ for (const s of sheets) {
       }
       aiSheet.model = client.model;
       fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
+    }
+    // 가사만 2배 확대해 한 번 더 읽기 (다수결용) — 캐시에 없으면 이번에 읽어 저장
+    if (!aiSheet.lyricsReads && client && !args['no-lyrics']) {
+      try {
+        const sp = await splitSystems(fs.readFileSync(path.join(sheetsDir, s)));
+        const reads = [];
+        for (const png of sp.systems) {
+          const meta = await sharp(png).metadata();
+          const big = await sharp(png).resize({ width: meta.width * 2 }).png().toBuffer();
+          const r = await client.json(lyricsPrompt(), [{ mime: 'image/png', base64: big.toString('base64') }]);
+          reads.push(Array.isArray(r.verses) ? r.verses.map((v) => (Array.isArray(v) ? v.map(String) : [])) : []);
+        }
+        aiSheet.lyricsReads = reads;
+        aiSheet.lyricsModel = client.model;
+        fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
+      } catch (e) { log(`  가사 다시 읽기 실패: ${e.message}`); }
     }
     row.model = aiSheet.model;
     // 예전 캐시에는 줄 정보가 없음 → 줄 끝 표시 없이 진행
@@ -103,6 +123,8 @@ for (const s of sheets) {
   row.seconds = Math.round((Date.now() - t0) / 1000);
   rows.push(row);
   log(`${row.failed ? '실패 ' + row.failed : `합치기 ${row.errors}개 (AI 혼자 ${row.aiAlone}, homr 혼자 ${row.homrAlone})`}  ${s}  AI ${row.calls}회 ${row.seconds}초`);
+  // 정식 모델이 모두 붐비거나 한도 소진 → 나머지는 다음 실행으로 (호출 낭비 방지)
+  if (row.failed && client && !client.model && args['no-lite']) { log('정식 모델 사용 불가 — 나머지 시험지는 다음 실행으로 미룸'); break; }
 }
 let md = `# 합치기 시험 — ${sheetsDir} — ${new Date().toISOString()}\n\n- 모델: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].join(', ') || '(캐시/없음)'}\n- AI 호출: ${client ? client.calls : 0}회\n\n`;
 md += `| 시험지 | 최종 틀린 곳 | 순서 기반 | 위치(글자인식만) | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 7)}\n`;

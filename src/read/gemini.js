@@ -4,7 +4,8 @@
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 export class GeminiClient {
-  constructor({ apiKey, model = null, log = () => {}, minIntervalMs = 4500, timeoutMs = 150000 }) {
+  constructor({ apiKey, model = null, log = () => {}, minIntervalMs = 4500, timeoutMs = 150000, allowLite = true }) {
+    this.allowLite = allowLite;
     if (!apiKey) throw new Error('Gemini API 키가 없습니다.');
     this.apiKey = apiKey;
     this.fixedModel = model;
@@ -43,7 +44,7 @@ export class GeminiClient {
     pool.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
     // 붐빌 때를 대비한 예비 후보: flash-lite (정확도는 시험으로 따로 확인)
     const lite = names.filter((n) => /flash-?lite/.test(n) && !/image|tts|audio|live|embedding|preview|exp/.test(n)).sort((a, b) => ver(b) - ver(a));
-    pool = [...pool, ...lite.filter((n) => !pool.includes(n))];
+    if (this.allowLite) pool = [...pool, ...lite.filter((n) => !pool.includes(n))];
     if (!pool.length) throw new Error('쓸 수 있는 Gemini 모델을 찾지 못했습니다: ' + names.join(', '));
     this.models = pool;
     this.log(`모델 후보: ${pool.join(', ')}`);

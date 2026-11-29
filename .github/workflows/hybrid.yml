@@ -7,6 +7,7 @@ on:
       only: { description: '특정 곡만 (예: 01)', default: '' }
       model: { description: 'Gemini 모델 (비우면 자동)', default: '' }
       use_cache: { description: '저장된 AI 읽기 재사용 (yes/no)', default: 'no' }
+      no_lite: { description: '가벼운(lite) 모델 금지 (yes/no)', default: 'no' }
 permissions:
   contents: write
 concurrency: hybrid
@@ -50,6 +51,7 @@ jobs:
           [ -n "${{ github.event.inputs.only }}" ] && A="$A --only ${{ github.event.inputs.only }}"
           [ -n "${{ github.event.inputs.model }}" ] && A="$A --model ${{ github.event.inputs.model }}"
           [ "${{ github.event.inputs.use_cache }}" = "yes" ] && A="$A --use-cache"
+          [ "${{ github.event.inputs.no_lite }}" = "yes" ] && A="$A --no-lite"
           node tools/hybrid.mjs $A
       - name: 결과 저장
         if: always()
