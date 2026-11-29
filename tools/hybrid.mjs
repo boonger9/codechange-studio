@@ -104,7 +104,10 @@ for (const s of sheets) {
         const out = structuredClone(m.sheet);
         out.measures.forEach((om, i) => {
           if (replaced.has(i)) return;
-          const r = reconcileChords(structuredClone(g.sheet.measures[i].items), om.items);
+          // 이웃 마디에서 위치로 찾았지만 순서 기반에는 없는 코드 = 순서 기반이 밀렸다는 신호
+          const names = (sh, k) => (((sh.measures[k] || {}).items) || []).filter((x) => x.chord !== undefined).map((x) => x.chord);
+          const extra = (k) => { const left = names(m.sheet, k); return names(g.sheet, k).filter((n) => { const j = left.indexOf(n); if (j >= 0) { left.splice(j, 1); return false; } return true; }); };
+          const r = reconcileChords(structuredClone(g.sheet.measures[i].items), om.items, [...extra(i - 1), ...extra(i + 1)]);
           om.items = r.items;
           if (r.added.length) g.report.textFixes.push(`${i + 1}마디 코드 보완: ${r.added.join(', ')}`);
         });

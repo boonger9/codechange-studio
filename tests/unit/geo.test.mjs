@@ -39,3 +39,18 @@ test('위치 기반: homr 위치 + 글자 위치로 가사·코드를 붙이면 
     assert.equal(g.total, 0, `${id}: ${JSON.stringify(g.details.slice(0, 3))}`);
   }
 });
+
+test('코드 보완: 위치로 못 찾은 코드는 채우고, 한 마디 밀린 코드는 채우지 않음', async () => {
+  const { reconcileChords } = await import('../../src/read/geoalign.js');
+  const n = (l) => ({ pos: 'C4', dur: 'q', lyrics: [l] });
+  // 인식이 G를 놓침 → 순서 기반의 G로 채움
+  const a = reconcileChords([n('가'), n('나')], [{ chord: 'G' }, n('가'), n('나')], []);
+  assert.deepEqual(a.added, ['G']);
+  assert.equal(a.items[0].chord, 'G');
+  // 이미 같은 수의 코드가 있으면 채우지 않음
+  const b = reconcileChords([{ chord: 'Bb' }, n('가')], [{ chord: 'Dm' }, n('가')], []);
+  assert.deepEqual(b.added, []);
+  // 이웃 마디에만 있는 코드(순서 기반이 밀림)는 채우지 않음
+  const c = reconcileChords([n('가')], [{ chord: 'Dm' }, n('가')], ['Dm']);
+  assert.deepEqual(c.added, []);
+});

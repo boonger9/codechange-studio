@@ -390,7 +390,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
  * 코드 보완: 위치 기반 결과(geoItems)에 AI 순서 기반 결과(seqItems)의 코드가 빠져 있으면 그 자리에 채움.
  * 두 목록의 음표·쉼표는 같은 homr 결과라 순서가 같다.
  */
-export function reconcileChords(geoItems, seqItems) {
+export function reconcileChords(geoItems, seqItems, neighborNames = []) {
   const chordsAt = (items) => {
     const out = [];
     let ev = 0;
@@ -408,6 +408,12 @@ export function reconcileChords(geoItems, seqItems) {
     const k = left.indexOf(c.name);
     if (k >= 0) left.splice(k, 1); else missing.push(c);
   }
+  // 위치로 찾은 코드가 이미 그 수만큼 있거나, 이웃 마디에 같은 코드가 있으면 (순서 기반이 한 마디 밀린 것) 채우지 않음
+  const deficit = s.length - g.length;
+  const nb = new Set(neighborNames);
+  const taken = new Set(g.map((x) => x.ev));
+  const add = deficit > 0 ? missing.filter((c) => !nb.has(c.name) && !taken.has(c.ev)).slice(0, deficit) : [];
+  missing.length = 0; missing.push(...add);
   if (!missing.length) return { items: geoItems, added: [] };
   const out = [];
   let ev = 0;
