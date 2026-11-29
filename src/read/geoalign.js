@@ -5,6 +5,23 @@ import { durTicks } from './sheetjson.js';
 const HANGUL = /[가-힣]/;
 const CHORD_START = /^[A-G]/;
 
+/** homr 위치로 줄(시스템) 끝 마디 표시: 합치기 전에 호출 (끝 세로줄 판단용) */
+export function markSystemEnds(omr, pos) {
+  let k = 0, prevX = -Infinity, lastMi = -1;
+  omr.measures.forEach((m, mi) => {
+    for (const it of m.items) {
+      if (it.pos === undefined && it.rest === undefined) continue;
+      const p = pos[k++];
+      if (p && p.x !== null) {
+        if (p.x < prevX - 300 && lastMi >= 0) omr.measures[lastMi]._sysEnd = true;
+        prevX = p.x;
+      }
+      lastMi = mi;
+    }
+  });
+  return omr;
+}
+
 /** homr MusicXML 원문에서 음표·쉼표마다 그림 위치 읽기 (문서 순서) */
 export function homrPositions(xmlText) {
   const out = [];
@@ -170,36 +187,71 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     }
     const slots = slotsBySys[si];
     const gap = median(slots.slice(1).map((s, i) => s.x - slots[i].x)) || charH * 2;
+    // AI가 읽은 이 줄의 절별 가사 순서 (글자는 빠짐없음, 자리는 가끔 밀림)
+    const aiMeas = ai && ai._pairs ? ai._pairs.filter(([oi]) => systems[si].measures.includes(oi)).map(([, a]) => ai.measures[a]) : [];
+    const aiVerse = (vi) => aiMeas.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => ((it.lyrics || [])[vi] || '').trim())).filter(Boolean);
     rows.forEach((row, vi) => {
       row.cs.sort((a, b) => a.cx - b.cx);
-      const pairs = alignDP(row.cs, slots, (c, s) => Math.abs(c.cx - s.x) / gap, () => 1.2, () => 0.45);
-      for (const [c, s] of pairs) {
-        if (!c || !s) continue;
-        if (Math.abs(c.cx - s.x) > gap * 1.2) { report.problems.push(`${s.mi + 1}마디 가사 "${c.t}" 위치가 음표와 멀음`); }
-        s.it.lyrics[vi] = c.t;
-        if (vi === 0) { s.lyricX0 = c.x0; s.lyricCx = c.cx; }
+      // (가) 글자 인식 글자 → 음표 (위치로). homr 위치가 구간별로 밀릴 수 있어 두 번 맞춘다
+      let sx = slots.map((sl) => sl.x);
+      let pairs = [];
+      for (let pass = 0; pass < 2; pass++) {
+        pairs = alignDP(row.cs, slots.map((sl, i) => ({ sl, i })), (c, o) => Math.abs(c.cx - sx[o.i]) / gap, () => 1.2, () => 0.45);
+        const res = pairs.filter(([c, o]) => c && o && Math.abs(c.cx - sx[o.i]) <= gap * 0.9).map(([c, o]) => ({ i: o.i, d: c.cx - sx[o.i] }));
+        if (res.length < 3) break;
+        // 각 음표 위치에 가까운 짝 3개의 차이 중앙값만큼 옮김
+        sx = sx.map((x, i) => {
+          const near = [...res].sort((a, b) => Math.abs(a.i - i) - Math.abs(b.i - i)).slice(0, 3).map((r) => r.d);
+          return x + median(near);
+        });
+      }
+      const placed = new Map(); // char → slot index
+      for (const [c, o] of pairs) if (c && o && Math.abs(c.cx - sx[o.i]) <= gap * 1.2) placed.set(c, o.i);
+      const text = new Array(slots.length).fill('');
+      const aiSyl = aiVerse(vi);
+      if (!aiSyl.length) {
+        for (const [c, idx] of placed) text[idx] = c.t;
+      } else {
+        // (나) AI 글자 순서와 인식 글자 맞추기 → 말뚝(이 AI 글자는 이 음표)
+        const ocrSeq = row.cs.filter((c) => placed.has(c));
+        const nA = Math.max(1, aiSyl.length - 1), nS = Math.max(1, slots.length - 1);
+        const ap = alignDP(aiSyl.map((t, i) => ({ t, i })), ocrSeq, (a, c) => (a.t === c.t ? 0 : 0.8) + 2.5 * Math.abs(a.i / nA - placed.get(c) / nS), () => 0.6, () => 0.6);
+        let anchors = ap.filter(([a, c]) => a && c).map(([a, c]) => ({ ai: a.i, slot: placed.get(c), x: c.cx, same: a.t === c.t }));
+        // 순서가 꼬인 말뚝 제거
+        anchors = anchors.filter((a, i, arr) => i === 0 || (a.slot > arr[i - 1].slot && a.ai > arr[i - 1].ai));
+        for (const a of anchors) { if (!a.same) report.textFixes.push(`가사 인식 "${row.cs.find((c) => placed.get(c) === a.slot)?.t}"→AI "${aiSyl[a.ai]}"`); text[a.slot] = aiSyl[a.ai]; }
+        const step = gap;
+        // (다) 말뚝 사이 채우기
+        const segs = [];
+        let prev = { ai: -1, slot: -1, x: null };
+        for (const a of [...anchors, { ai: aiSyl.length, slot: slots.length, x: null }]) { segs.push([prev, a]); prev = a; }
+        for (const [A, B] of segs) {
+          const S = aiSyl.slice(A.ai + 1, B.ai).map((t, k) => ({ t, k }));
+          const T = slots.slice(A.slot + 1, B.slot).map((sl, k) => ({ sl, idx: A.slot + 1 + k }));
+          if (!S.length || !T.length) { if (S.length) report.problems.push(`${si + 1}번째 줄 ${vi + 1}절 가사 ${S.length}글자 자리 없음`); continue; }
+          if (S.length === T.length) { S.forEach((x, k) => { text[T[k].idx] = x.t; }); continue; }
+          // 글자 수와 음표 수가 다름 → 예상 위치로 짝짓기 (멜리스마는 빈 음표로 남음)
+          const x0 = A.x !== null ? A.x : (B.x !== null ? B.x - step * (S.length + 1) : T[0].sl.x - step);
+          const x1 = B.x !== null ? B.x : x0 + step * (S.length + 1);
+          S.forEach((x, k) => { x.ex = x0 + ((x1 - x0) * (k + 1)) / (S.length + 1); });
+          const dp = alignDP(S, T, (x, y) => Math.abs(x.ex - y.sl.x) / step, () => 3, () => 0.4);
+          for (const [x, y] of dp) if (x && y) text[y.idx] = x.t;
+          if (S.length > T.length) report.problems.push(`${si + 1}번째 줄 ${vi + 1}절 가사가 음표보다 많음`);
+        }
+      }
+      text.forEach((t, idx) => {
+        if (!t) return;
+        const sl = slots[idx];
+        sl.it.lyrics[vi] = t;
         report.lyricPlaced++;
+      });
+      // 코드 배치용 1절 가사 위치 (인식 글자 위치 우선, 없으면 음표 위치)
+      if (vi === 0) {
+        for (const [c, idx] of placed) { slots[idx].lyricX0 = c.x0; }
       }
     });
   });
   for (const e of events) if (e.it.lyrics) e.it.lyrics = Array.from(e.it.lyrics, (x) => x || '');
-
-  // 5-2) 가사 글자 교정: AI가 읽은 같은 줄·같은 절의 글자 순서와 맞춰, 다른 글자는 AI 글자로 (자리는 그대로)
-  if (ai && ai._pairs) {
-    systems.forEach((s, si) => {
-      const aiMeas = ai._pairs.filter(([oi]) => s.measures.includes(oi)).map(([, a]) => ai.measures[a]);
-      const maxV = Math.max(0, ...slotsBySys[si].map((e) => (e.it.lyrics || []).length));
-      for (let vi = 0; vi < maxV; vi++) {
-        const aiSyl = aiMeas.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => (it.lyrics || [])[vi] || '')).filter(Boolean);
-        const placed = slotsBySys[si].filter((e) => (e.it.lyrics || [])[vi]);
-        if (!aiSyl.length || !placed.length) continue;
-        const pairs = alignDP(placed, aiSyl, (e, a) => (e.it.lyrics[vi] === a ? 0 : 0.7), () => 1, () => 1);
-        for (const [e, a] of pairs) {
-          if (e && a && e.it.lyrics[vi] !== a) { report.textFixes.push(`가사 "${e.it.lyrics[vi]}"→"${a}" (${e.mi + 1}마디)`); e.it.lyrics[vi] = a; }
-        }
-      }
-    });
-  }
 
   // 6) 코드: 글자 덩어리(띄어 쓴 단위) 중 A~G로 시작하는 것 → 바로 아래 줄의 가장 가까운 음표 앞
   const tokens = [];
@@ -270,4 +322,39 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     m.items = items;
   }
   return { sheet, report };
+}
+
+/**
+ * 코드 보완: 위치 기반 결과(geoItems)에 AI 순서 기반 결과(seqItems)의 코드가 빠져 있으면 그 자리에 채움.
+ * 두 목록의 음표·쉼표는 같은 homr 결과라 순서가 같다.
+ */
+export function reconcileChords(geoItems, seqItems) {
+  const chordsAt = (items) => {
+    const out = [];
+    let ev = 0;
+    for (const it of items) {
+      if (it.chord !== undefined) out.push({ name: it.chord, ev });
+      else if (it.pos !== undefined || it.rest !== undefined) ev++;
+    }
+    return out;
+  };
+  const g = chordsAt(geoItems);
+  const s = chordsAt(seqItems);
+  const left = [...g.map((x) => x.name)];
+  const missing = [];
+  for (const c of s) {
+    const k = left.indexOf(c.name);
+    if (k >= 0) left.splice(k, 1); else missing.push(c);
+  }
+  if (!missing.length) return { items: geoItems, added: [] };
+  const out = [];
+  let ev = 0;
+  for (const it of geoItems) {
+    if (it.pos !== undefined || it.rest !== undefined) {
+      for (const c of missing.filter((x) => x.ev === ev)) out.push({ chord: c.name });
+      ev++;
+    }
+    out.push(it);
+  }
+  return { items: out, added: missing.map((x) => x.name) };
 }

@@ -9,7 +9,7 @@ import { splitSystems } from '../src/read/imageprep.js';
 import { systemPrompt } from '../src/read/prompts.js';
 import { musicXmlToSheet, sheetToMusicXml, sanitizeSheet } from '../src/read/sheetjson.js';
 import { mergeSheets } from '../src/read/merge.js';
-import { homrPositions, geoAttach } from '../src/read/geoalign.js';
+import { homrPositions, geoAttach, markSystemEnds, reconcileChords } from '../src/read/geoalign.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const sheetsDir = args.sheets || 'tests/sheets/A';
@@ -64,7 +64,8 @@ for (const s of sheets) {
     if (!homrFile) throw new Error('homr 결과 없음');
     const omrSheet = musicXmlToSheet(parseMusicXml(fs.readFileSync(path.join(homrDir, homrFile), 'utf8')));
     row.homrAlone = compareScores(answer, parseMusicXml(sheetToMusicXml(omrSheet).xml)).total;
-    // 합치기 (순서 기반)
+    // 줄 끝 표시 (homr 위치) → 합치기 (순서 기반)
+    markSystemEnds(omrSheet, homrPositions(fs.readFileSync(path.join(homrDir, homrFile), 'utf8')));
     const m = mergeSheets(omrSheet, aiSheet);
     row.seqOnly = compareScores(answer, parseMusicXml(sheetToMusicXml(m.sheet).xml)).total;
     // 위치 기반 (RapidOCR 글자 위치 + homr 음표 위치)
@@ -81,7 +82,12 @@ for (const s of sheets) {
       const replaced = new Set(m.suspects.filter((x) => x.replaced).map((x) => x.index));
       const build = (g) => {
         const out = structuredClone(m.sheet);
-        out.measures.forEach((om, i) => { if (!replaced.has(i)) om.items = structuredClone(g.sheet.measures[i].items); });
+        out.measures.forEach((om, i) => {
+          if (replaced.has(i)) return;
+          const r = reconcileChords(structuredClone(g.sheet.measures[i].items), om.items);
+          om.items = r.items;
+          if (r.added.length) g.report.textFixes.push(`${i + 1}마디 코드 보완: ${r.added.join(', ')}`);
+        });
         return out;
       };
       row.geoOcrOnly = compareScores(answer, parseMusicXml(sheetToMusicXml(build(geoOcrOnly)).xml)).total;
