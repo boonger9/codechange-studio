@@ -79,3 +79,10 @@ function mistakeNotes(notes) {
   if (!notes.length) return '';
   return `\nKnown mistakes from past transcriptions (avoid them):\n${notes.map((n) => `- ${n}`).join('\n')}`;
 }
+
+export function lyricsPrompt() {
+  return `The image shows ONE line of a Korean worship song lead sheet (enlarged). Read ONLY the Korean lyric lines printed under the staff.
+Return {"verses":[["syl","syl",...], ...]} — one array per lyric line (top line first), one entry per Hangul syllable, left to right.
+Copy every syllable exactly as printed (check each Hangul block carefully: vowels, final consonants). Ignore chord symbols, numbers, and music.
+Return ONLY JSON.`;
+}

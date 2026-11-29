@@ -160,10 +160,33 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   const lyricChars = chars.filter((c) => HANGUL.test(c.t));
   report.lyricChars = lyricChars.length;
   const bySys = systems.map(() => []);
-  for (const c of lyricChars) {
-    let best = -1;
-    systems.forEach((s, i) => { if (s.bot < c.ry && (best < 0 || systems[best].bot < s.bot)) best = i; });
-    if (best >= 0 && c.ry - systems[best].bot < charH * 8) bySys[best].push(c);
+  // (가) 줄 순서로 배정: 글자들을 가로줄(행)로 묶고, '코드 행'을 경계로 위에서부터 k번째 줄
+  //     기울어진 사진에서 homr(내부에서 펴서 계산)와 글자 인식(원본 기준)의 세로 기준이 달라도 안전
+  const allRows = [];
+  for (const c of [...chars].sort((a, b) => a.ry - b.ry)) {
+    const row = allRows[allRows.length - 1];
+    if (row && c.ry - row.ry < charH * 0.6) { row.cs.push(c); row.ry = (row.ry * (row.cs.length - 1) + c.ry) / row.cs.length; } else allRows.push({ ry: c.ry, cs: [c] });
+  }
+  for (const r of allRows) {
+    const hangul = r.cs.filter((c) => HANGUL.test(c.t)).length;
+    const latinStart = r.cs.filter((c) => /^[A-G]$/.test(c.t)).length;
+    r.type = hangul >= 2 && hangul >= latinStart ? 'lyric' : (latinStart >= 1 && hangul === 0 ? 'chord' : 'other');
+  }
+  const chordRows = allRows.filter((r) => r.type === 'chord');
+  report.rowMode = chordRows.length === systems.length ? 'order' : 'height';
+  if (report.rowMode === 'order') {
+    allRows.forEach((r) => {
+      if (r.type !== 'lyric') return;
+      const k = chordRows.filter((cr) => cr.ry < r.ry).length - 1; // 바로 위 코드 행의 줄
+      if (k >= 0) for (const c of r.cs) if (HANGUL.test(c.t)) bySys[k].push(c);
+    });
+    chordRows.forEach((cr, k) => { for (const c of cr.cs) c.sysByOrder = k; });
+  } else {
+    for (const c of lyricChars) {
+      let best = -1;
+      systems.forEach((s, i) => { if (s.bot < c.ry && (best < 0 || systems[best].bot < s.bot)) best = i; });
+      if (best >= 0 && c.ry - systems[best].bot < charH * 8) bySys[best].push(c);
+    }
   }
   // 가사 슬롯 (쉼표·붙임줄 이어받은 음 제외)
   let tieOpen = false;
@@ -176,8 +199,20 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     tieOpen = !!e.it.tie;
     e.it.lyrics = [];
   }
+  report.lyricCharsBySys = bySys.map((x) => x.length);
   bySys.forEach((cs, si) => {
-    if (!cs.length) return;
+    if (!cs.length) {
+      // 글자 인식이 이 줄 가사를 못 찾음 → AI 가사를 순서대로 (음표 수가 같을 때만)
+      const aiMeas0 = ai && ai._pairs ? ai._pairs.filter(([oi]) => systems[si].measures.includes(oi)).map(([, a]) => ai.measures[a]) : [];
+      const slots0 = slotsBySys[si];
+      for (let vi = 0; vi < 8; vi++) {
+        const syl = aiMeas0.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => ((it.lyrics || [])[vi] || '').trim())).filter(Boolean);
+        if (!syl.length) break;
+        if (syl.length === slots0.length) { slots0.forEach((sl, k) => { sl.it.lyrics[vi] = syl[k]; report.lyricPlaced++; }); }
+        else report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식 없음, AI 가사 ${syl.length}글자/음표 ${slots0.length}개라 비움`);
+      }
+      return;
+    }
     // 절 나누기: 세로 위치로 묶음
     cs.sort((a, b) => a.ry - b.ry);
     const rows = [];
@@ -189,7 +224,25 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const gap = median(slots.slice(1).map((s, i) => s.x - slots[i].x)) || charH * 2;
     // AI가 읽은 이 줄의 절별 가사 순서 (글자는 빠짐없음, 자리는 가끔 밀림)
     const aiMeas = ai && ai._pairs ? ai._pairs.filter(([oi]) => systems[si].measures.includes(oi)).map(([, a]) => ai.measures[a]) : [];
-    const aiVerse = (vi) => aiMeas.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => ((it.lyrics || [])[vi] || '').trim())).filter(Boolean);
+    const aiVerse1 = (vi) => aiMeas.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => ((it.lyrics || [])[vi] || '').trim())).filter(Boolean);
+    // 다수결: AI 1차(악보 전체 읽기) · AI 2차(가사만 확대 읽기) · 글자 인식 — 두 개 이상 같으면 그 글자
+    const aiVerse = (vi) => {
+      const a1 = aiVerse1(vi);
+      const second = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? (ai.lyricsReads[si] || [])[vi] : null;
+      if (!second || !a1.length) return a1;
+      const a2 = second.map((x) => String(x).trim()).filter(Boolean);
+      const ocrTxt = (rows[vi] ? rows[vi].cs : []).map((c) => c.t);
+      const m2 = alignDP(a1.map((t, i) => ({ t, i })), a2, (x, y) => (x.t === y ? 0 : 0.7), () => 0.8, () => 0.8);
+      const mo = alignDP(a1.map((t, i) => ({ t, i })), ocrTxt, (x, y) => (x.t === y ? 0 : 0.7), () => 0.8, () => 0.8);
+      const v2 = new Map(m2.filter(([x, y]) => x && y).map(([x, y]) => [x.i, y]));
+      const vo = new Map(mo.filter(([x, y]) => x && y).map(([x, y]) => [x.i, y]));
+      return a1.map((t, i) => {
+        const b = v2.get(i), o = vo.get(i);
+        if (b && b !== t && (b === o)) { report.textFixes.push(`가사 다수결 "${t}"→"${b}" (${si + 1}번째 줄)`); return b; }
+        if (b && b !== t && o !== t) report.problems.push(`${si + 1}번째 줄 가사 "${t}"/"${b}" 판단 불확실`);
+        return t;
+      });
+    };
     rows.forEach((row, vi) => {
       row.cs.sort((a, b) => a.cx - b.cx);
       // (가) 글자 인식 글자 → 음표 (위치로). homr 위치가 구간별로 밀릴 수 있어 두 번 맞춘다
@@ -247,7 +300,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       });
       // 코드 배치용 1절 가사 위치 (인식 글자 위치 우선, 없으면 음표 위치)
       if (vi === 0) {
-        for (const [c, idx] of placed) { slots[idx].lyricX0 = c.x0; }
+        for (const [c, idx] of placed) { slots[idx].lyricX0 = c.x0; slots[idx].lyricY = c.cy; }
       }
     });
   });
@@ -256,12 +309,16 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   // 6) 코드: 글자 덩어리(띄어 쓴 단위) 중 A~G로 시작하는 것 → 바로 아래 줄의 가장 가까운 음표 앞
   const tokens = [];
   for (const l of ocr.lines || []) {
-    const cs = (l.chars || []).filter((c) => c.box && c.t && c.t.trim()).map((c) => ({ t: c.t.trim(), ...center(c.box) }));
+    const cs = (l.chars || []).filter((c) => c.box && c.t && c.t.trim()).map((c) => {
+      const b = center(c.box);
+      const src = chars.find((x) => x.x0 === b.x0 && x.y0 === b.y0);
+      return { t: c.t.trim(), ...b, sysByOrder: src ? src.sysByOrder : undefined };
+    });
     cs.sort((a, b) => a.cx - b.cx);
     let tok = null;
     for (const c of cs) {
       if (tok && c.x0 - tok.x1 < charH * 0.45) { tok.t += c.t; tok.x1 = c.x1; tok.y1 = Math.max(tok.y1, c.y1); }
-      else { tok = { t: c.t, x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cy: c.cy }; tokens.push(tok); }
+      else { tok = { t: c.t, x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cy: c.cy, sysByOrder: c.sysByOrder }; tokens.push(tok); }
     }
     if (!cs.length && l.text && CHORD_START.test(l.text.trim())) {
       const b = center(l.box);
@@ -274,6 +331,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   const inserts = new Map();
   const chordsBySys = systems.map(() => []);
   for (const t of chordToks) {
+    if (report.rowMode === 'order' && t.sysByOrder !== undefined) { chordsBySys[t.sysByOrder].push(t); continue; }
     const r = ry(t.x0, t.cy);
     let best = -1;
     systems.forEach((s, i) => { if (s.top > r && (best < 0 || s.top < systems[best].top)) best = i; });
@@ -297,9 +355,11 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     for (const [t, a] of names) if (t && a) { if (t.t !== a) report.textFixes.push(`코드 "${t.t}"→"${a}"`); t.name = a; }
     // 1순위: 바로 아래 1절 가사 글자 (코드와 가사는 같은 글자 인식으로 잰 위치라 서로 잘 맞음)
     const anchors = evs.filter((e) => e.lyricX0 !== undefined);
-    const anchorPairs = alignDP(toks, anchors, (t, e) => Math.abs(t.x0 - e.lyricX0) / gap, () => 0.8, () => 0.25);
+    // 기울어진 사진: 코드 줄과 가사 줄의 세로 차이만큼 가로 위치를 보정 (x' = x + tan·y)
+    const dx = (t, e) => (t.x0 + tan * t.cy) - (e.lyricX0 + tan * e.lyricY);
+    const anchorPairs = alignDP(toks, anchors, (t, e) => Math.abs(dx(t, e)) / gap, () => 0.8, () => 0.25);
     const viaLyric = new Map();
-    for (const [t, e] of anchorPairs) if (t && e && Math.abs(t.x0 - e.lyricX0) < gap * 0.6) viaLyric.set(t, e);
+    for (const [t, e] of anchorPairs) if (t && e && Math.abs(dx(t, e)) < gap * 0.6) viaLyric.set(t, e);
     // 2순위: 음표 위치
     const rest = toks.filter((t) => !viaLyric.has(t));
     const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.x0 - e.x) / gap + (t.x0 < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);

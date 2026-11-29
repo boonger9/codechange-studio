@@ -60,6 +60,7 @@ export class GeminiClient {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': this.apiKey },
           body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json' } }),
         }, 90000);
+        if (!r.ok && r.status === 429) this.log(`  (한도 정보) ${(await r.clone().text()).match(/"quota[A-Za-z]*":\s*"?[^",}]+/g)?.join(' ') || ''}`);
         if (r.ok) { this.mi = i; this.log(`모델 선택: ${pool[i]} (응답 ${((Date.now() - t0) / 1000).toFixed(1)}초)`); return pool[i]; }
         this.log(`모델 ${pool[i]} 사용 불가 (${r.status}) ${(await r.text()).slice(0, 160).replace(/\s+/g, ' ')}`);
       } catch (e) { this.log(`모델 ${pool[i]} 응답 없음 (${e.name})`); }
@@ -99,7 +100,10 @@ export class GeminiClient {
         continue;
       }
       const sec = Math.round((Date.now() - t0) / 1000);
+      if (r.status === 404 && this.switchModel('모델 없음(404)')) { failsOnModel = 0; continue; }
       if (r.status === 429) {
+        const q = (text.match(/"quotaMetric":\s*"([^"]+)"|"quotaId":\s*"([^"]+)"|"quotaValue":\s*"?(\d+)/g) || []).join(' ');
+        this.log(`  429 한도: ${q || text.slice(0, 160).replace(/\s+/g, ' ')}`);
         if (/per.?day|PerDay|daily/i.test(text)) {
           if (this.switchModel('이 모델의 하루 한도 소진')) { failsOnModel = 0; continue; }
           throw new Error('오늘의 무료 사용량을 다 썼습니다 (하루 한도).');
