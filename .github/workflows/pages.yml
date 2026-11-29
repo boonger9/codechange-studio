@@ -1,0 +1,29 @@
+# 사이트 배포 (GitHub Pages)
+name: 사이트 배포
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'src/core/**', 'tools/build_site.mjs', 'assets/**', 'tests/fixtures/answer_0*.musicxml', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - run: node tools/build_site.mjs _site
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: d
+        uses: actions/deploy-pages@v4

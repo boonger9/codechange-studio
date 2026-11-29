@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>찬양 스튜디오</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🎼%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="#/" class="brand">찬양 스튜디오</a>
+  <span class="tag">시험판</span>
+</header>
+
+<main id="app">
+  <!-- 첫 화면: 곡 목록 -->
+  <section id="view-home" class="view">
+    <button class="big primary" data-go="#/upload">＋ 새 악보 올리기</button>
+    <h2>내 곡</h2>
+    <ul id="my-songs" class="songs"></ul>
+    <p id="my-empty" class="muted">아직 올린 곡이 없습니다.</p>
+    <h2>시험곡 <small class="muted">(바로 키 바꾸기를 해 볼 수 있어요)</small></h2>
+    <ul id="sample-songs" class="songs"></ul>
+  </section>
+
+  <!-- 올리기 -->
+  <section id="view-upload" class="view" hidden>
+    <a href="#/" class="back">← 목록</a>
+    <h1>새 악보 올리기</h1>
+    <label class="field">곡 제목 <small class="muted">(비우면 악보에 적힌 제목)</small>
+      <input id="up-title" type="text" placeholder="예: 은혜의 길" autocomplete="off">
+    </label>
+    <div class="pick">
+      <label class="big">📷 카메라로 찍기
+        <input type="file" accept="image/*" capture="environment" data-kind="image" hidden>
+      </label>
+      <label class="big">🖼️ 사진·PDF 고르기
+        <input type="file" accept="image/*,.pdf,application/pdf" data-kind="image" hidden>
+      </label>
+      <label class="big">🎼 MusicXML 파일
+        <input type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml" data-kind="xml" hidden>
+      </label>
+    </div>
+    <div id="up-msg" class="msg" hidden></div>
+  </section>
+
+  <!-- 곡 보기 -->
+  <section id="view-song" class="view" hidden>
+    <a href="#/" class="back">← 목록</a>
+    <h1 id="song-title"></h1>
+    <p class="muted" id="song-key"></p>
+    <div class="keys-box">
+      <div class="row-label">바꿀 키</div>
+      <div id="keys" class="keys"></div>
+      <div class="dir">
+        <label><input type="radio" name="dir" value="nearest" checked> 가까운 쪽</label>
+        <label><input type="radio" name="dir" value="up"> 높게</label>
+        <label><input type="radio" name="dir" value="down"> 낮게</label>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-print" class="primary">🖨️ A4 인쇄 · PDF 저장</button>
+      <button id="btn-xml">MusicXML 내려받기</button>
+      <button id="btn-delete" class="danger" hidden>이 곡 지우기</button>
+    </div>
+    <div id="song-msg" class="msg" hidden></div>
+    <div id="score" class="score" aria-label="악보"></div>
+  </section>
+</main>
+
+<!-- 인쇄 전용 (A4) -->
+<div id="print-area" aria-hidden="true"></div>
+<div id="busy" hidden><div class="spin"></div><p id="busy-text">악보를 그리는 중…</p></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

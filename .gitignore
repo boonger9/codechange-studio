@@ -3,3 +3,4 @@ scratch/
 *.log
 .env
 data/
+_site/
