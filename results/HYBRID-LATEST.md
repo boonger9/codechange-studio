@@ -1,71 +1,87 @@
-# 합치기 시험 — tests/sheets/A — 2026-11-29T07:20:19.402Z
+# 합치기 시험 — tests/sheets/B — 2026-11-29T07:40:12.757Z
 
-- 모델: gemini-3.6-flash
-- AI 호출: 0회
+- 모델: gemini-3.6-flash, gemini-3.5-flash
+- AI 호출: 22회
 
 | 시험지 | 최종 틀린 곳 | 순서 기반 | 위치(글자인식만) | AI 혼자 | homr 혼자 | 음높이 | 길이 | 쉼표 | 붙임줄 | 가사 | 코드 | 코드 위치 | 음표 빠짐·추가 | 조표·박자표 | 마디 수 | 반복·기호 | 의심 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| answer_01_p1.png | 1 | 1 | 1 | 15 | 38 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| answer_02_p1.png | 20 | 2 | 27 | 18 | 70 | 0 | 0 | 0 | 0 | 18 | 1 | 0 | 0 | 0 | 0 | 1 | 0 |
-| answer_03_p1.png | 11 | 13 | 10 | 46 | 67 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| answer_04_p1.png | 7 | 1 | 7 | 21 | 50 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| answer_05_p1.png | 11 | 2 | 14 | 29 | 58 | 0 | 0 | 0 | 0 | 8 | 1 | 1 | 0 | 0 | 0 | 1 | 0 |
+| answer_01_b1_rotate.jpg | 6 | 0 | 7 | 29 | 38 | 0 | 0 | 0 | 0 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| answer_01_b2_blur.png | 1 | 1 | 2 | 20 | 38 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| answer_01_b3_shadow.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_02_b1_rotate.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_02_b2_blur.png | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_02_b3_shadow.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_03_b1_rotate.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_03_b2_blur.png | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_03_b3_shadow.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_04_b1_rotate.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_04_b2_blur.png | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_04_b3_shadow.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_05_b1_rotate.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_05_b2_blur.png | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
+| answer_05_b3_shadow.jpg | 실패 | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - | - |
 
-**합계: 합치기 50개 / AI 혼자 129개 / homr 혼자 283개 (실패 0)**
+**합계: 합치기 7개 / AI 혼자 49개 / homr 혼자 76개 (실패 13)**
 
 ## 틀린 곳
-- answer_01_p1.png [반복·기호] 6마디: 정답 `(없음)` / 결과 `6:bar-light-light`
-  - (위치) 줄 2, 가사 글자 26개 중 24개 배치, 코드 13개 중 13개 배치, 교정 0건
-- answer_02_p1.png [반복·기호] 7마디: 정답 `(없음)` / 결과 `7:bar-light-heavy`
-- answer_02_p1.png [가사] 2마디 1절: 정답 `놀` / 결과 `(없음)`
-- answer_02_p1.png [가사] 2마디 2절: 정답 `날` / 결과 `(없음)`
-- answer_02_p1.png [가사] 4마디 1절: 정답 `나` / 결과 `(없음)`
-- answer_02_p1.png [가사] 4마디 2절: 정답 `주` / 결과 `(없음)`
-- answer_02_p1.png [가사] 4마디 1절: 정답 `를` / 결과 `(없음)`
-- answer_02_p1.png [가사] 4마디 2절: 정답 `님` / 결과 `(없음)`
-- answer_02_p1.png [가사] 6마디 1절: 정답 `랑` / 결과 `(없음)`
-- answer_02_p1.png [가사] 6마디 2절: 정답 `니` / 결과 `(없음)`
-- answer_02_p1.png [가사] 8마디 1절: 정답 `잃` / 결과 `를`
-- answer_02_p1.png [가사] 8마디 2절: 정답 `려` / 결과 `이`
-- answer_02_p1.png [가사] 8마디 1절: 정답 `은` / 결과 `(없음)`
-- answer_02_p1.png [가사] 8마디 2절: 정답 `움` / 결과 `(없음)`
-- answer_02_p1.png [가사] 8마디 1절: 정답 `나` / 결과 `(없음)`
-- answer_02_p1.png [가사] 8마디 2절: 정답 `없` / 결과 `(없음)`
-- answer_02_p1.png [가사] 9마디 1절: 정답 `를` / 결과 `(없음)`
-- answer_02_p1.png [가사] 9마디 2절: 정답 `이` / 결과 `(없음)`
-- answer_02_p1.png [가사] 10마디 1절: 정답 `으` / 결과 `(없음)`
-- answer_02_p1.png [가사] 10마디 2절: 정답 `늘` / 결과 `(없음)`
-- answer_02_p1.png [코드] 3마디: 정답 `Bb` / 결과 `(없음)`
-  - (위치) 줄 2, 가사 글자 48개 중 40개 배치, 코드 12개 중 12개 배치, 교정 9건
-- answer_03_p1.png [반복·기호] 6마디: 정답 `(없음)` / 결과 `6:bar-light-heavy`
-- answer_03_p1.png [가사] 7마디 1절: 정답 `리` / 결과 `(없음)`
-- answer_03_p1.png [가사] 9마디 1절: 정답 `바` / 결과 `(없음)`
-- answer_03_p1.png [가사] 9마디 1절: 정답 `람` / 결과 `(없음)`
-- answer_03_p1.png [가사] 9마디 1절: 정답 `불` / 결과 `(없음)`
-- answer_03_p1.png [가사] 9마디 1절: 정답 `어` / 결과 `(없음)`
-- answer_03_p1.png [가사] 11마디 1절: 정답 `렵` / 결과 `럽`
-- answer_03_p1.png [가사] 14마디 1절: 정답 `하` / 결과 `(없음)`
-- answer_03_p1.png [가사] 14마디 1절: 정답 `시` / 결과 `(없음)`
-- answer_03_p1.png [가사] 15마디 1절: 정답 `니` / 결과 `(없음)`
-- answer_03_p1.png [가사] 16마디 1절: 정답 `해` / 결과 `(없음)`
-  - (위치) 줄 3, 가사 글자 47개 중 40개 배치, 코드 17개 중 17개 배치, 교정 1건
-- answer_04_p1.png [반복·기호] 5마디: 정답 `(없음)` / 결과 `5:bar-light-heavy`
-- answer_04_p1.png [가사] 1마디 1절: 정답 `새` / 결과 `(없음)`
-- answer_04_p1.png [가사] 2마디 1절: 정답 `아` / 결과 `(없음)`
-- answer_04_p1.png [가사] 4마디 1절: 정답 `하` / 결과 `(없음)`
-- answer_04_p1.png [가사] 6마디 1절: 정답 `래` / 결과 `(없음)`
-- answer_04_p1.png [가사] 6마디 1절: 정답 `하` / 결과 `(없음)`
-- answer_04_p1.png [가사] 9마디 1절: 정답 `라` / 결과 `(없음)`
-  - (위치) 줄 2, 가사 글자 31개 중 25개 배치, 코드 14개 중 14개 배치, 교정 0건
-- answer_05_p1.png [반복·기호] 6마디: 정답 `(없음)` / 결과 `6:bar-light-heavy`
-- answer_05_p1.png [가사] 1마디 1절: 정답 `하` / 결과 `(없음)`
-- answer_05_p1.png [가사] 1마디 1절: 정답 `늘` / 결과 `(없음)`
-- answer_05_p1.png [가사] 1마디 1절: 정답 `높` / 결과 `느`
-- answer_05_p1.png [가사] 1마디 1절: 정답 `이` / 결과 `높`
-- answer_05_p1.png [가사] 7마디 1절: 정답 `노` / 결과 `(없음)`
-- answer_05_p1.png [가사] 8마디 1절: 정답 `래` / 결과 `(없음)`
-- answer_05_p1.png [가사] 12마디 1절: 정답 `주` / 결과 `(없음)`
-- answer_05_p1.png [가사] 12마디 1절: 정답 `를` / 결과 `주`
-- answer_05_p1.png [코드] 1마디: 정답 `Eb` / 결과 `(없음)`
-- answer_05_p1.png [코드 위치] 12마디: 정답 `12마디 1박` / 결과 `12마디 2박`
-  - (위치) 줄 2, 가사 글자 39개 중 31개 배치, 코드 17개 중 17개 배치, 교정 5건
+- answer_01_b1_rotate.jpg [가사] 7마디 1절: 정답 `의` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 7마디 1절: 정답 `사` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 7마디 1절: 정답 `랑` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 7마디 1절: 정답 `노` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [가사] 8마디 1절: 정답 `래` / 결과 `(없음)`
+- answer_01_b1_rotate.jpg [코드 위치] 3마디: 정답 `3마디 3박` / 결과 `3마디 4박`
+  - (위치) 줄 2, 가사 글자 25개 중 19개 배치, 코드 13개 중 13개 배치, 교정 0건
+- answer_01_b2_blur.png [가사] 2마디 1절: 정답 `떠` / 결과 `띠`
+  - (위치) 줄 2, 가사 글자 24개 중 24개 배치, 코드 9개 중 9개 배치, 교정 6건
+- answer_01_b3_shadow.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_02_b1_rotate.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_02_b2_blur.png: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_02_b3_shadow.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_03_b1_rotate.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_03_b2_blur.png: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_03_b3_shadow.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_04_b1_rotate.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_04_b2_blur.png: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_04_b3_shadow.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_05_b1_rotate.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_05_b2_blur.png: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
+- answer_05_b3_shadow.jpg: 실패 — Gemini 오류 404: {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.5-flash is no longer available to new users. Please update your code to use models/gemini-3.8-flash for the latest features and improvements. We recommend you to use the Interactions API (https://aistudio.google.com/docs/get-
