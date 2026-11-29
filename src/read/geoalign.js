@@ -1,0 +1,273 @@
+// 위치 기반 연결: homr 음표 위치(imgpos) + RapidOCR 글자 위치 → 가사·코드를 바로 아래·위 음표에 붙임
+import { durTicks } from './sheetjson.js';
+// AI 글자(가사·코드 이름)는 '맞춤법 교정용'으로만 쓴다. 자리는 그림 속 위치로 정한다.
+
+const HANGUL = /[가-힣]/;
+const CHORD_START = /^[A-G]/;
+
+/** homr MusicXML 원문에서 음표·쉼표마다 그림 위치 읽기 (문서 순서) */
+export function homrPositions(xmlText) {
+  const out = [];
+  for (const m of xmlText.matchAll(/<note\b[\s\S]*?<\/note>/g)) {
+    const p = /imgpos:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/.exec(m[0]);
+    out.push({ rest: /<rest\b/.test(m[0]), chordTone: /<chord\s*\/>/.test(m[0]), x: p ? +p[1] : null, y: p ? +p[2] : null });
+  }
+  return out;
+}
+
+const center = (box) => {
+  const xs = box.map((p) => p[0]), ys = box.map((p) => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 };
+};
+
+function median(a) {
+  if (!a.length) return 0;
+  const s = [...a].sort((p, q) => p - q);
+  return s[Math.floor(s.length / 2)];
+}
+
+/** 순서를 지키는 짝짓기 (DP). cost(i,j) 짝 비용, skipA/skipB 건너뛰기 비용 */
+function alignDP(A, B, cost, skipA, skipB) {
+  const n = A.length, m = B.length;
+  const D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const P = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
+  for (let i = 1; i <= n; i++) { D[i][0] = D[i - 1][0] + skipA(A[i - 1]); P[i][0] = 1; }
+  for (let j = 1; j <= m; j++) { D[0][j] = D[0][j - 1] + skipB(B[j - 1]); P[0][j] = 2; }
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const a = D[i - 1][j - 1] + cost(A[i - 1], B[j - 1]);
+    const b = D[i - 1][j] + skipA(A[i - 1]);
+    const c = D[i][j - 1] + skipB(B[j - 1]);
+    if (a <= b && a <= c) { D[i][j] = a; P[i][j] = 0; } else if (b <= c) { D[i][j] = b; P[i][j] = 1; } else { D[i][j] = c; P[i][j] = 2; }
+  }
+  const pairs = [];
+  let i = n, j = m;
+  while (i > 0 || j > 0) {
+    const p = i > 0 && j > 0 ? P[i][j] : i > 0 ? 1 : 2;
+    if (p === 0) { pairs.push([A[i - 1], B[j - 1]]); i--; j--; } else if (p === 1) { pairs.push([A[i - 1], null]); i--; } else { pairs.push([null, B[j - 1]]); j--; }
+  }
+  return pairs.reverse();
+}
+
+/**
+ * @param {object} omr  musicXmlToSheet(homr 결과) — 이 함수가 가사·코드를 채워 넣는다 (복사본 반환)
+ * @param {Array} pos   homrPositions(homr 원문)
+ * @param {object} ocr  ocr_page.py 결과 JSON
+ * @param {object} [ai] AI 시트 (가사·코드 글자 교정용, 선택)
+ * @returns {{sheet, report}}
+ */
+export function geoAttach(omr, pos, ocr, ai = null) {
+  const sheet = structuredClone(omr);
+  const report = { systems: 0, lyricChars: 0, lyricPlaced: 0, chordTokens: 0, chordPlaced: 0, textFixes: [], problems: [] };
+  // 1) 음표·쉼표에 위치 붙이기 (문서 순서 = musicXmlToSheet 항목 순서)
+  const events = [];
+  let k = 0;
+  sheet.measures.forEach((m, mi) => {
+    for (const it of m.items) {
+      if (it.pos === undefined && it.rest === undefined) continue;
+      const p = pos[k++];
+      events.push({ it, mi, x: p ? p.x : null, y: p ? p.y : null });
+    }
+  });
+  if (k !== pos.length) report.problems.push(`위치 개수(${pos.length})와 음표 개수(${k})가 다름`);
+  if (events.some((e) => e.x === null)) report.problems.push('위치가 없는 음표가 있음');
+  const located = events.filter((e) => e.x !== null);
+  if (!located.length) return { sheet, report: { ...report, problems: [...report.problems, '위치 정보 없음'] } };
+
+  // 2) 기울기: 글자 줄 상자 방향의 중앙값
+  const angles = (ocr.lines || []).map((l) => {
+    const b = l.box;
+    const w = b[1][0] - b[0][0];
+    return w > 80 ? Math.atan2(b[1][1] - b[0][1], w) : null;
+  }).filter((a) => a !== null);
+  const tan = Math.tan(median(angles) || 0);
+  const ry = (x, y) => y - tan * x;
+
+  // 3) 줄(시스템) 나누기: 가로 위치가 크게 되돌아가면 새 줄
+  const systems = [];
+  let cur = null;
+  let prevX = -Infinity;
+  for (const e of events) {
+    if (e.x === null) { if (cur) cur.events.push(e); continue; }
+    if (!cur || e.x < prevX - 300) { cur = { events: [] }; systems.push(cur); }
+    cur.events.push(e);
+    prevX = e.x;
+  }
+  // 3-2) homr 위치 보정: 한 줄 안에서 앞 음표보다 왼쪽이거나 너무 붙은 음표는
+  //      박자 비율로 앞뒤 정상 음표 사이에 다시 놓는다 (homr가 가끔 위치를 겹치게 줌)
+  let tAcc = 0;
+  for (const e of events) { e.t = tAcc; tAcc += durTicks(e.it.rest || e.it.dur).d; }
+  for (const s of systems) {
+    const ev = s.events.filter((e) => e.x !== null);
+    const gaps = ev.slice(1).map((e, i) => e.x - ev[i].x).filter((g) => g > 0);
+    const minGap = (median(gaps) || 40) * 0.3;
+    const good = ev.map(() => true);
+    let lastGood = -1;
+    ev.forEach((e, i) => {
+      if (lastGood >= 0 && e.x < ev[lastGood].x + minGap) good[i] = false;
+      else lastGood = i;
+    });
+    ev.forEach((e, i) => {
+      if (good[i]) return;
+      let a = i - 1; while (a >= 0 && !good[a]) a--;
+      let b = i + 1; while (b < ev.length && !good[b]) b++;
+      if (a < 0) return;
+      const A = ev[a];
+      if (b >= ev.length) { e.x = A.x + minGap * 3 * ((e.t - A.t) / 24 || 1); return; }
+      const B = ev[b];
+      e.x = A.x + ((B.x - A.x) * (e.t - A.t)) / Math.max(1, B.t - A.t);
+      e.fixed = true;
+    });
+    report.positionFixes = (report.positionFixes || 0) + good.filter((g) => !g).length;
+  }
+  for (const s of systems) {
+    const ys = s.events.filter((e) => e.x !== null).map((e) => ry(e.x, e.y));
+    s.top = Math.min(...ys); s.bot = Math.max(...ys);
+    s.measures = [...new Set(s.events.map((e) => e.mi))];
+  }
+  report.systems = systems.length;
+  // 줄 끝 마디 표시 (끝 세로줄 판단에 사용)
+  for (const s of systems) { const last = s.measures[s.measures.length - 1]; if (last !== undefined) sheet.measures[last]._sysEnd = true; }
+
+  // 4) 글자 모으기
+  const chars = [];
+  for (const l of ocr.lines || []) {
+    for (const c of l.chars || []) {
+      if (!c.box || !c.t || !c.t.trim()) continue;
+      const b = center(c.box);
+      chars.push({ t: c.t.trim(), s: c.s, ...b, ry: ry(b.cx, b.cy), h: b.y1 - b.y0 });
+    }
+  }
+  const charH = median(chars.filter((c) => HANGUL.test(c.t)).map((c) => c.h)) || 30;
+
+  // 5) 가사: 한글 글자 → 바로 위 줄의 음표들 아래
+  const lyricChars = chars.filter((c) => HANGUL.test(c.t));
+  report.lyricChars = lyricChars.length;
+  const bySys = systems.map(() => []);
+  for (const c of lyricChars) {
+    let best = -1;
+    systems.forEach((s, i) => { if (s.bot < c.ry && (best < 0 || systems[best].bot < s.bot)) best = i; });
+    if (best >= 0 && c.ry - systems[best].bot < charH * 8) bySys[best].push(c);
+  }
+  // 가사 슬롯 (쉼표·붙임줄 이어받은 음 제외)
+  let tieOpen = false;
+  const slotsBySys = systems.map(() => []);
+  const sysOf = new Map();
+  systems.forEach((s, i) => s.events.forEach((e) => sysOf.set(e, i)));
+  for (const e of events) {
+    if (e.it.rest !== undefined) { tieOpen = false; continue; }
+    if (!tieOpen && e.x !== null) slotsBySys[sysOf.get(e)].push(e);
+    tieOpen = !!e.it.tie;
+    e.it.lyrics = [];
+  }
+  bySys.forEach((cs, si) => {
+    if (!cs.length) return;
+    // 절 나누기: 세로 위치로 묶음
+    cs.sort((a, b) => a.ry - b.ry);
+    const rows = [];
+    for (const c of cs) {
+      const row = rows[rows.length - 1];
+      if (row && c.ry - row.ry < charH * 0.7) { row.cs.push(c); row.ry = (row.ry * (row.cs.length - 1) + c.ry) / row.cs.length; } else rows.push({ ry: c.ry, cs: [c] });
+    }
+    const slots = slotsBySys[si];
+    const gap = median(slots.slice(1).map((s, i) => s.x - slots[i].x)) || charH * 2;
+    rows.forEach((row, vi) => {
+      row.cs.sort((a, b) => a.cx - b.cx);
+      const pairs = alignDP(row.cs, slots, (c, s) => Math.abs(c.cx - s.x) / gap, () => 1.2, () => 0.45);
+      for (const [c, s] of pairs) {
+        if (!c || !s) continue;
+        if (Math.abs(c.cx - s.x) > gap * 1.2) { report.problems.push(`${s.mi + 1}마디 가사 "${c.t}" 위치가 음표와 멀음`); }
+        s.it.lyrics[vi] = c.t;
+        if (vi === 0) { s.lyricX0 = c.x0; s.lyricCx = c.cx; }
+        report.lyricPlaced++;
+      }
+    });
+  });
+  for (const e of events) if (e.it.lyrics) e.it.lyrics = Array.from(e.it.lyrics, (x) => x || '');
+
+  // 5-2) 가사 글자 교정: AI가 읽은 같은 줄·같은 절의 글자 순서와 맞춰, 다른 글자는 AI 글자로 (자리는 그대로)
+  if (ai && ai._pairs) {
+    systems.forEach((s, si) => {
+      const aiMeas = ai._pairs.filter(([oi]) => s.measures.includes(oi)).map(([, a]) => ai.measures[a]);
+      const maxV = Math.max(0, ...slotsBySys[si].map((e) => (e.it.lyrics || []).length));
+      for (let vi = 0; vi < maxV; vi++) {
+        const aiSyl = aiMeas.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => (it.lyrics || [])[vi] || '')).filter(Boolean);
+        const placed = slotsBySys[si].filter((e) => (e.it.lyrics || [])[vi]);
+        if (!aiSyl.length || !placed.length) continue;
+        const pairs = alignDP(placed, aiSyl, (e, a) => (e.it.lyrics[vi] === a ? 0 : 0.7), () => 1, () => 1);
+        for (const [e, a] of pairs) {
+          if (e && a && e.it.lyrics[vi] !== a) { report.textFixes.push(`가사 "${e.it.lyrics[vi]}"→"${a}" (${e.mi + 1}마디)`); e.it.lyrics[vi] = a; }
+        }
+      }
+    });
+  }
+
+  // 6) 코드: 글자 덩어리(띄어 쓴 단위) 중 A~G로 시작하는 것 → 바로 아래 줄의 가장 가까운 음표 앞
+  const tokens = [];
+  for (const l of ocr.lines || []) {
+    const cs = (l.chars || []).filter((c) => c.box && c.t && c.t.trim()).map((c) => ({ t: c.t.trim(), ...center(c.box) }));
+    cs.sort((a, b) => a.cx - b.cx);
+    let tok = null;
+    for (const c of cs) {
+      if (tok && c.x0 - tok.x1 < charH * 0.45) { tok.t += c.t; tok.x1 = c.x1; tok.y1 = Math.max(tok.y1, c.y1); }
+      else { tok = { t: c.t, x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cy: c.cy }; tokens.push(tok); }
+    }
+    if (!cs.length && l.text && CHORD_START.test(l.text.trim())) {
+      const b = center(l.box);
+      tokens.push({ t: l.text.trim(), x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, cy: b.cy });
+    }
+  }
+  const chordToks = tokens.filter((t) => CHORD_START.test(t.t) && !HANGUL.test(t.t));
+  report.chordTokens = chordToks.length;
+  for (const m of sheet.measures) m.items = m.items.filter((it) => it.chord === undefined);
+  const inserts = new Map();
+  const chordsBySys = systems.map(() => []);
+  for (const t of chordToks) {
+    const r = ry(t.x0, t.cy);
+    let best = -1;
+    systems.forEach((s, i) => { if (s.top > r && (best < 0 || s.top < systems[best].top)) best = i; });
+    if (best >= 0 && systems[best].top - r < charH * 10) chordsBySys[best].push(t);
+  }
+  // AI 코드 글자(교정용): 줄별 순서
+  const aiChordsBySys = systems.map(() => []);
+  if (ai && ai._pairs) {
+    for (const [oi, aiIdx] of ai._pairs) {
+      const si = systems.findIndex((s) => s.measures.includes(oi));
+      if (si < 0) continue;
+      for (const it of ai.measures[aiIdx].items || []) if (it.chord !== undefined) aiChordsBySys[si].push(it.chord);
+    }
+  }
+  chordsBySys.forEach((toks, si) => {
+    toks.sort((a, b) => a.x0 - b.x0);
+    const evs = systems[si].events.filter((e) => e.x !== null);
+    const gap = median(evs.slice(1).map((e, i) => e.x - evs[i].x)) || charH * 2;
+    // 코드 이름 교정: AI 코드와 순서대로 짝짓기 (첫 글자=근음이 같으면 가까움)
+    const names = alignDP(toks, aiChordsBySys[si], (t, a) => (t.t[0] === a[0] ? (t.t.replace(/[^A-Za-z0-9#b/]/g, '') === a ? 0 : 0.3) : 1.5), () => 1, () => 1);
+    for (const [t, a] of names) if (t && a) { if (t.t !== a) report.textFixes.push(`코드 "${t.t}"→"${a}"`); t.name = a; }
+    // 1순위: 바로 아래 1절 가사 글자 (코드와 가사는 같은 글자 인식으로 잰 위치라 서로 잘 맞음)
+    const anchors = evs.filter((e) => e.lyricX0 !== undefined);
+    const anchorPairs = alignDP(toks, anchors, (t, e) => Math.abs(t.x0 - e.lyricX0) / gap, () => 0.8, () => 0.25);
+    const viaLyric = new Map();
+    for (const [t, e] of anchorPairs) if (t && e && Math.abs(t.x0 - e.lyricX0) < gap * 0.6) viaLyric.set(t, e);
+    // 2순위: 음표 위치
+    const rest = toks.filter((t) => !viaLyric.has(t));
+    const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.x0 - e.x) / gap + (t.x0 < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);
+    const pairs = [...[...viaLyric.entries()], ...notePairs];
+    for (const [t, e] of pairs) {
+      if (!t || !e) continue;
+      const name = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
+      if (!CHORD_START.test(name)) continue;
+      if (!inserts.has(e.it)) inserts.set(e.it, []);
+      inserts.get(e.it).push(name);
+      report.chordPlaced++;
+    }
+  });
+  for (const m of sheet.measures) {
+    const items = [];
+    for (const it of m.items) {
+      for (const c of inserts.get(it) || []) items.push({ chord: c });
+      items.push(it);
+    }
+    m.items = items;
+  }
+  return { sheet, report };
+}

@@ -9,6 +9,7 @@ import { splitSystems } from '../src/read/imageprep.js';
 import { systemPrompt } from '../src/read/prompts.js';
 import { musicXmlToSheet, sheetToMusicXml, sanitizeSheet } from '../src/read/sheetjson.js';
 import { mergeSheets } from '../src/read/merge.js';
+import { homrPositions, geoAttach } from '../src/read/geoalign.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const sheetsDir = args.sheets || 'tests/sheets/A';
@@ -42,12 +43,16 @@ for (const s of sheets) {
         const r = await client.json(systemPrompt(), [{ mime: 'image/png', base64: png.toString('base64') }]);
         if (!aiSheet.keySignature && r.keySignature) aiSheet.keySignature = r.keySignature;
         if (!aiSheet.time && r.time) aiSheet.time = r.time;
-        aiSheet.measures.push(...(r.measures || []));
+        const ms = (r.measures || []);
+        ms.forEach((m, k) => { m._sys = aiSheet.systems = (aiSheet.systems || 0); if (k === ms.length - 1) m._sysEnd = true; });
+        aiSheet.systems = (aiSheet.systems || 0) + 1;
+        aiSheet.measures.push(...ms);
       }
       aiSheet.model = client.model;
       fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
     }
     row.model = aiSheet.model;
+    // 예전 캐시에는 줄 정보가 없음 → 줄 끝 표시 없이 진행
     const san = sanitizeSheet(aiSheet);
     aiSheet = san.sheet;
     row.dropped = san.dropped.length;
@@ -59,9 +64,30 @@ for (const s of sheets) {
     if (!homrFile) throw new Error('homr 결과 없음');
     const omrSheet = musicXmlToSheet(parseMusicXml(fs.readFileSync(path.join(homrDir, homrFile), 'utf8')));
     row.homrAlone = compareScores(answer, parseMusicXml(sheetToMusicXml(omrSheet).xml)).total;
-    // 합치기
+    // 합치기 (순서 기반)
     const m = mergeSheets(omrSheet, aiSheet);
-    const { xml } = sheetToMusicXml(m.sheet);
+    row.seqOnly = compareScores(answer, parseMusicXml(sheetToMusicXml(m.sheet).xml)).total;
+    // 위치 기반 (RapidOCR 글자 위치 + homr 음표 위치)
+    let finalSheet = m.sheet;
+    const ocrFile = args.ocr && args.ocr !== true ? path.join(args.ocr, stem + '.ocr.json') : null;
+    if (ocrFile && fs.existsSync(ocrFile)) {
+      const homrText = fs.readFileSync(path.join(homrDir, homrFile), 'utf8');
+      const ocr = JSON.parse(fs.readFileSync(ocrFile, 'utf8'));
+      const pos = homrPositions(homrText);
+      const geoOcrOnly = geoAttach(omrSheet, pos, ocr, null);
+      const geo = geoAttach(omrSheet, pos, ocr, { ...aiSheet, _pairs: m.pairs });
+      row.geo = geo.report;
+      // 순서 기반 결과에서 가사·코드만 위치 기반 결과로 바꿈 (AI로 대체한 마디는 그대로)
+      const replaced = new Set(m.suspects.filter((x) => x.replaced).map((x) => x.index));
+      const build = (g) => {
+        const out = structuredClone(m.sheet);
+        out.measures.forEach((om, i) => { if (!replaced.has(i)) om.items = structuredClone(g.sheet.measures[i].items); });
+        return out;
+      };
+      row.geoOcrOnly = compareScores(answer, parseMusicXml(sheetToMusicXml(build(geoOcrOnly)).xml)).total;
+      finalSheet = build(geo);
+    }
+    const { xml } = sheetToMusicXml(finalSheet);
     fs.mkdirSync('results/hybrid-xml', { recursive: true });
     fs.writeFileSync(`results/hybrid-xml/${stem}.musicxml`, xml);
     const g = compareScores(answer, parseMusicXml(xml));
@@ -73,14 +99,15 @@ for (const s of sheets) {
   log(`${row.failed ? '실패 ' + row.failed : `합치기 ${row.errors}개 (AI 혼자 ${row.aiAlone}, homr 혼자 ${row.homrAlone})`}  ${s}  AI ${row.calls}회 ${row.seconds}초`);
 }
 let md = `# 합치기 시험 — ${sheetsDir} — ${new Date().toISOString()}\n\n- 모델: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].join(', ') || '(캐시/없음)'}\n- AI 호출: ${client ? client.calls : 0}회\n\n`;
-md += `| 시험지 | 합치기 틀린 곳 | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 5)}\n`;
-for (const r of rows) md += `| ${r.sheet} | ${r.failed ? '실패' : r.errors} | ${r.aiAlone ?? '-'} | ${r.homrAlone ?? '-'} | ${cats.map((k) => (r.byCategory ? r.byCategory[k] : '-')).join(' | ')} | ${r.suspects ? r.suspects.length : '-'} |\n`;
+md += `| 시험지 | 최종 틀린 곳 | 순서 기반 | 위치(글자인식만) | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 7)}\n`;
+for (const r of rows) md += `| ${r.sheet} | ${r.failed ? '실패' : r.errors} | ${r.seqOnly ?? '-'} | ${r.geoOcrOnly ?? '-'} | ${r.aiAlone ?? '-'} | ${r.homrAlone ?? '-'} | ${cats.map((k) => (r.byCategory ? r.byCategory[k] : '-')).join(' | ')} | ${r.suspects ? r.suspects.length : '-'} |\n`;
 md += `\n**합계: 합치기 ${rows.reduce((a, r) => a + (r.errors || 0), 0)}개 / AI 혼자 ${rows.reduce((a, r) => a + (r.aiAlone || 0), 0)}개 / homr 혼자 ${rows.reduce((a, r) => a + (r.homrAlone || 0), 0)}개 (실패 ${rows.filter((r) => r.failed).length})**\n\n## 틀린 곳\n`;
 for (const r of rows) {
   if (r.failed) { md += `- ${r.sheet}: 실패 — ${r.failed}\n`; continue; }
   for (const d of r.details || []) md += `- ${r.sheet} [${d.cat}] ${d.where}: 정답 \`${d.expected}\` / 결과 \`${d.actual}\`\n`;
   for (const sp of r.suspects || []) md += `  - (의심 표시) ${sp.index + 1}번째 마디: ${sp.why}\n`;
   for (const n of r.notes || []) md += `  - (참고) ${n}\n`;
+  if (r.geo) md += `  - (위치) 줄 ${r.geo.systems}, 가사 글자 ${r.geo.lyricChars}개 중 ${r.geo.lyricPlaced}개 배치, 코드 ${r.geo.chordTokens}개 중 ${r.geo.chordPlaced}개 배치, 교정 ${r.geo.textFixes.length}건${r.geo.problems.length ? ', 문제: ' + r.geo.problems.slice(0, 4).join(' / ') : ''}\n`;
 }
 fs.writeFileSync('results/HYBRID-LATEST.md', md);
 fs.writeFileSync(`results/hybrid-${path.basename(sheetsDir)}-${Date.now()}.json`, JSON.stringify(rows, null, 1));

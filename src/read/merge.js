@@ -158,10 +158,16 @@ export function mergeSheets(omr, ai) {
     om.ending = am.ending || om.ending || null;
     om.repeatStart = !!(am.repeatStart || om.repeatStart);
     om.repeatEnd = !!(am.repeatEnd || om.repeatEnd);
-    if (am.barEnd && am.barEnd !== 'normal') om.barEnd = am.barEnd;
+    // 끝 세로줄: 줄(시스템)의 마지막 마디에 있는 '끝/겹세로줄'은 줄바꿈을 잘못 본 경우가 많음
+    //  → 곡의 마지막 마디이거나, Fine이 함께 있거나, 도돌이표가 있을 때만 인정
+    const hasFine = (om.texts || []).some((t) => /^fine$/i.test(String(t).trim()));
+    const isLast = oi === lastIdx;
+    const sysEnd = am._sysEnd === true || om._sysEnd === true;
+    const want = am.barEnd && am.barEnd !== 'normal' ? am.barEnd : (om.barEnd || 'normal');
+    om.barEnd = isLast ? 'final' : (want !== 'normal' && (!sysEnd || hasFine)) ? want : 'normal';
     if (!!am.repeatEnd !== !!om.repeatEnd || !!am.repeatStart !== !!om.repeatStart) {
       notes.push(`${oi + 1}번째 마디 도돌이표 판단이 서로 다름`);
     }
   }
-  return { sheet: out, suspects, notes };
+  return { sheet: out, suspects, notes, pairs };
 }

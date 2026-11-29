@@ -54,7 +54,12 @@ export function sanitizeSheet(sheet) {
   const measures = (sheet.measures || []).filter((m) => m && typeof m === 'object').map((m, i) => {
     const items = (Array.isArray(m.items) ? m.items : []).filter((it) => {
       if (!it || typeof it !== 'object') { dropped.push({ index: i, why: '항목 형식 이상' }); return false; }
-      if (it.chord !== undefined) return typeof it.chord === 'string' && it.chord.trim() !== '';
+      if (it.chord !== undefined) {
+        if (typeof it.chord !== 'string' || !it.chord.trim()) return false;
+        // ♭·♯·△ 같은 특수 문자를 표준 표기로 (AI가 그림 그대로 적는 경우)
+        it.chord = it.chord.trim().replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[△Δ]7?/g, 'maj7').replace(/\s+/g, '');
+        return true;
+      }
       if (it.rest !== undefined) { if (ok(it.rest)) { it.rest = it.rest.trim(); return true; } dropped.push({ index: i, why: `쉼표 길이 "${it.rest}"` }); return false; }
       if (typeof it.pos === 'string' && /^[A-G]\d$/.test(it.pos.trim()) && ok(it.dur)) { it.pos = it.pos.trim(); it.dur = it.dur.trim(); return true; }
       dropped.push({ index: i, why: `음표 칸 빠짐 (${JSON.stringify(it).slice(0, 60)})` });

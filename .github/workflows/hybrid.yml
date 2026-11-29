@@ -36,11 +36,17 @@ jobs:
             if [ -n "${{ github.event.inputs.only }}" ] && [[ "$f" != *"answer_${{ github.event.inputs.only }}"* ]]; then continue; fi
             echo "== $f"; timeout 1200 /tmp/v-homr/bin/homr "$f" 2>&1 | grep -v libcu | tail -2 || echo "실패 $f"
           done
+      - name: 글자 위치 재기 (RapidOCR 한국어)
+        continue-on-error: true
+        run: |
+          IMGS=$(ls out/homr/*.png out/homr/*.jpg 2>/dev/null | grep -v "_teaser\|_debug" || true)
+          if [ -n "${{ github.event.inputs.only }}" ]; then IMGS=$(echo "$IMGS" | grep "answer_${{ github.event.inputs.only }}" || true); fi
+          /tmp/v-homr/bin/python tools/ocr_page.py out/ocr $IMGS
       - name: 합치기·채점
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          A="--sheets $SHEETS --homr out/homr"
+          A="--sheets $SHEETS --homr out/homr --ocr out/ocr"
           [ -n "${{ github.event.inputs.only }}" ] && A="$A --only ${{ github.event.inputs.only }}"
           [ -n "${{ github.event.inputs.model }}" ] && A="$A --model ${{ github.event.inputs.model }}"
           [ "${{ github.event.inputs.use_cache }}" = "yes" ] && A="$A --use-cache"
@@ -48,7 +54,7 @@ jobs:
       - name: 결과 저장
         if: always()
         run: |
-          mkdir -p results/homr-out && cp out/homr/*.musicxml results/homr-out/ 2>/dev/null || true
+          mkdir -p results/homr-out results/ocr && cp out/homr/*.musicxml results/homr-out/ 2>/dev/null || true; cp out/ocr/*.json results/ocr/ 2>/dev/null || true
           git config user.name "codechange-studio-bot"; git config user.email "actions@users.noreply.github.com"
           git add results && git commit -m "합치기 시험 결과 [skip ci]" || true
           git pull --rebase -q && git push || echo "푸시 실패"
