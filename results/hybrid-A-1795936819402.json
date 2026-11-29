@@ -1,0 +1,515 @@
+[
+ {
+  "sheet": "answer_01_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 15,
+  "homrAlone": 38,
+  "seqOnly": 1,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 26,
+   "lyricPlaced": 24,
+   "chordTokens": 13,
+   "chordPlaced": 13,
+   "textFixes": [],
+   "problems": [],
+   "positionFixes": 0
+  },
+  "geoOcrOnly": 1,
+  "errors": 1,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-light"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_02_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 18,
+  "homrAlone": 70,
+  "seqOnly": 2,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 48,
+   "lyricPlaced": 40,
+   "chordTokens": 12,
+   "chordPlaced": 12,
+   "textFixes": [
+    "가사 \"오\"→\"워\" (4마디)",
+    "가사 \"눈\"→\"둔\" (2마디)",
+    "가사 \"으\"→\"에\" (4마디)",
+    "가사 \"읽\"→\"를\" (9마디)",
+    "가사 \"이\"→\"으\" (10마디)",
+    "가사 \"유\"→\"인\" (12마디)",
+    "가사 \"러\"→\"이\" (9마디)",
+    "가사 \"하\"→\"아\" (10마디)",
+    "가사 \"으\"→\"양\" (12마디)"
+   ],
+   "problems": [],
+   "positionFixes": 0
+  },
+  "geoOcrOnly": 27,
+  "errors": 20,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 18,
+   "코드": 1,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "7마디",
+    "expected": "(없음)",
+    "actual": "7:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "놀",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 2절",
+    "expected": "날",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 1절",
+    "expected": "나",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 2절",
+    "expected": "주",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 1절",
+    "expected": "를",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 2절",
+    "expected": "님",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "랑",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 2절",
+    "expected": "니",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "잃",
+    "actual": "를"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 2절",
+    "expected": "려",
+    "actual": "이"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "은",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 2절",
+    "expected": "움",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "나",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 2절",
+    "expected": "없",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "를",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 2절",
+    "expected": "이",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 1절",
+    "expected": "으",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 2절",
+    "expected": "늘",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "3마디",
+    "expected": "Bb",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_03_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 46,
+  "homrAlone": 67,
+  "seqOnly": 13,
+  "geo": {
+   "systems": 3,
+   "lyricChars": 47,
+   "lyricPlaced": 40,
+   "chordTokens": 17,
+   "chordPlaced": 17,
+   "textFixes": [
+    "가사 \"렵\"→\"럽\" (11마디)"
+   ],
+   "problems": [],
+   "positionFixes": 1
+  },
+  "geoOcrOnly": 10,
+  "errors": 11,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 10,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "리",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "바",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "람",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "불",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "어",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "렵",
+    "actual": "럽"
+   },
+   {
+    "cat": "가사",
+    "where": "14마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "14마디 1절",
+    "expected": "시",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "15마디 1절",
+    "expected": "니",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "16마디 1절",
+    "expected": "해",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_04_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 21,
+  "homrAlone": 50,
+  "seqOnly": 1,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 31,
+   "lyricPlaced": 25,
+   "chordTokens": 14,
+   "chordPlaced": 14,
+   "textFixes": [],
+   "problems": [],
+   "positionFixes": 0
+  },
+  "geoOcrOnly": 7,
+  "errors": 7,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 6,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "5마디",
+    "expected": "(없음)",
+    "actual": "5:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "새",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "아",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "래",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "라",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_05_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 29,
+  "homrAlone": 58,
+  "seqOnly": 2,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 39,
+   "lyricPlaced": 31,
+   "chordTokens": 17,
+   "chordPlaced": 17,
+   "textFixes": [
+    "가사 \"뚝\"→\"느\" (1마디)",
+    "가사 \"록\"→\"높\" (1마디)",
+    "가사 \"을\"→\"올\" (2마디)",
+    "코드 \"B\"→\"Bb7\"",
+    "코드 \"Fine\"→\"Eb\""
+   ],
+   "problems": [],
+   "positionFixes": 5
+  },
+  "geoOcrOnly": 14,
+  "errors": 11,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 8,
+   "코드": 1,
+   "코드 위치": 1,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "늘",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "높",
+    "actual": "느"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "이",
+    "actual": "높"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "노",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "래",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "주",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "를",
+    "actual": "주"
+   },
+   {
+    "cat": "코드",
+    "where": "1마디",
+    "expected": "Eb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "12마디",
+    "expected": "12마디 1박",
+    "actual": "12마디 2박"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ }
+]
