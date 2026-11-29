@@ -38,10 +38,12 @@
    "items": [
     {
      "chord": "F",
-     "syl": "의",
+     "syl": "의"
+    },
+    {
      "pos": "F4",
      "acc": "",
-     "dur": "q",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "의",
@@ -49,13 +51,23 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "A4",
      "acc": "",
-     "dur": "q",
+     "dur": "8",
      "tie": false,
      "lyrics": [
       "은",
       "밤"
+     ]
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "8",
+     "tie": false,
+     "lyrics": [
+      "혜",
+      "지"
      ]
     }
    ]
@@ -71,20 +83,12 @@
    "items": [
     {
      "chord": "F",
-     "syl": "혜",
-     "pos": "A4",
-     "acc": "",
-     "dur": "8",
-     "tie": false,
-     "lyrics": [
-      "혜",
-      "지"
-     ]
+     "syl": "놀"
     },
     {
-     "pos": "G4",
+     "pos": "F4",
      "acc": "",
-     "dur": "8",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "놀",
@@ -114,10 +118,12 @@
    "items": [
     {
      "chord": "Bb",
-     "syl": "워",
-     "pos": "F4",
+     "syl": "워"
+    },
+    {
+     "pos": "A4",
      "acc": "",
-     "dur": "q",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "워",
@@ -126,8 +132,10 @@
     },
     {
      "chord": "F/A",
-     "syl": "라",
-     "pos": "D4",
+     "syl": "라"
+    },
+    {
+     "pos": "C4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -149,10 +157,12 @@
    "items": [
     {
      "chord": "C",
-     "syl": "나",
-     "pos": "F4",
+     "syl": "나"
+    },
+    {
+     "pos": "C4",
      "acc": "",
-     "dur": "q",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "나",
@@ -160,7 +170,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "C4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -182,10 +192,12 @@
    "items": [
     {
      "chord": "F",
-     "syl": "살",
-     "pos": "C4",
+     "syl": "살"
+    },
+    {
+     "pos": "F4",
      "acc": "",
-     "dur": "q",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "살",
@@ -193,13 +205,23 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "A4",
      "acc": "",
-     "dur": "q",
+     "dur": "8",
      "tie": false,
      "lyrics": [
       "리",
       "께"
+     ]
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "8",
+     "tie": false,
+     "lyrics": [
+      "신",
+      "하"
      ]
     }
    ]
@@ -215,20 +237,12 @@
    "items": [
     {
      "chord": "C/E",
-     "syl": "신",
-     "pos": "A4",
-     "acc": "",
-     "dur": "8",
-     "tie": false,
-     "lyrics": [
-      "신",
-      "하"
-     ]
+     "syl": "사"
     },
     {
-     "pos": "G4",
+     "pos": "A4",
      "acc": "",
-     "dur": "8",
+     "dur": "h",
      "tie": false,
      "lyrics": [
       "사",
@@ -238,11 +252,21 @@
     {
      "pos": "F4",
      "acc": "",
-     "dur": "q",
+     "dur": "8.",
      "tie": false,
      "lyrics": [
       "랑",
       "니"
+     ]
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "16",
+     "tie": false,
+     "lyrics": [
+      "",
+      ""
      ]
     }
    ]
@@ -258,8 +282,10 @@
    "items": [
     {
      "chord": "F",
-     "syl": "길",
-     "pos": "E4",
+     "syl": "길"
+    },
+    {
+     "pos": "F4",
      "acc": "",
      "dur": "h.",
      "tie": false,
@@ -289,25 +315,28 @@
      "dur": "q.",
      "tie": false,
      "lyrics": [
-      "잃"
+      "잃",
+      "려"
+     ]
+    },
+    {
+     "pos": "F4",
+     "acc": "",
+     "dur": "8",
+     "tie": false,
+     "lyrics": [
+      "은",
+      "움"
      ]
     },
     {
      "pos": "G4",
      "acc": "",
-     "dur": "8",
-     "tie": false,
-     "lyrics": [
-      "은"
-     ]
-    },
-    {
-     "pos": "A4",
-     "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
-      "나"
+      "나",
+      "없"
      ]
     }
    ]
@@ -326,30 +355,33 @@
      "syl": "를"
     },
     {
-     "pos": "F5",
+     "pos": "B4",
      "acc": "",
      "dur": "h",
      "tie": false,
      "lyrics": [
-      "를"
+      "를",
+      "이"
      ]
     },
     {
-     "pos": "D5",
+     "pos": "G4",
      "acc": "",
-     "dur": "q",
+     "dur": "8",
      "tie": false,
      "lyrics": [
-      "찾"
+      "찾",
+      "나"
      ]
     },
     {
-     "pos": "C5",
+     "pos": "E4",
      "acc": "",
-     "dur": "q",
+     "dur": "8",
      "tie": false,
      "lyrics": [
-      "으"
+      "으",
+      "아"
      ]
     }
    ]
@@ -368,43 +400,68 @@
      "syl": "사"
     },
     {
-     "pos": "A4",
+     "pos": "F4",
      "acc": "",
-     "dur": "q",
+     "dur": "h",
      "tie": false,
      "lyrics": [
-      "사"
-     ]
-    },
-    {
-     "chord": "C7",
-     "syl": "집"
-    },
-    {
-     "pos": "A4",
-     "acc": "",
-     "dur": "q",
-     "tie": false,
-     "lyrics": [
-      "집"
+      "사",
+      "가"
      ]
     },
     {
      "pos": "G4",
      "acc": "",
-     "dur": "q",
+     "dur": "8",
      "tie": false,
      "lyrics": [
-      "으"
+      "집",
+      "며"
      ]
     },
     {
-     "pos": "F4",
+     "pos": "E4",
+     "acc": "",
+     "dur": "8",
+     "tie": false,
+     "lyrics": [
+      "은",
+      "늘"
+     ]
+    }
+   ]
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "C7",
+     "syl": "로"
+    },
+    {
+     "pos": "D4",
+     "acc": "",
+     "dur": "h",
+     "tie": false,
+     "lyrics": [
+      "로",
+      "찬"
+     ]
+    },
+    {
+     "pos": "C4",
      "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
-      "로"
+      "인",
+      "양"
      ]
     }
    ]
@@ -420,16 +477,7 @@
    "items": [
     {
      "chord": "F",
-     "syl": "인"
-    },
-    {
-     "pos": "C4",
-     "acc": "",
-     "dur": "h",
-     "tie": false,
-     "lyrics": [
-      "인"
-     ]
+     "syl": "도"
     },
     {
      "pos": "F4",
@@ -437,11 +485,12 @@
      "dur": "h",
      "tie": false,
      "lyrics": [
-      "도"
+      "도",
+      "해"
      ]
     }
    ]
   }
  ],
- "model": "gemini-3.5-flash-lite"
+ "model": "gemini-3.6-flash"
 }

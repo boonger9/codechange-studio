@@ -20,7 +20,7 @@
      "syl": "맑"
     },
     {
-     "pos": "D4",
+     "pos": "G4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -29,7 +29,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -38,7 +38,7 @@
      ]
     },
     {
-     "pos": "G4",
+     "pos": "B4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -47,7 +47,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -68,10 +68,10 @@
    "items": [
     {
      "chord": "C",
-     "syl": ""
+     "syl": "해"
     },
     {
-     "pos": "F4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -80,11 +80,7 @@
      ]
     },
     {
-     "chord": "G",
-     "syl": ""
-    },
-    {
-     "pos": "A4",
+     "pos": "D5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -93,8 +89,8 @@
      ]
     },
     {
-     "chord": "Em",
-     "syl": ""
+     "chord": "G",
+     "syl": "떠"
     },
     {
      "pos": "B4",
@@ -117,11 +113,11 @@
    "texts": [],
    "items": [
     {
-     "chord": "Am",
+     "chord": "Em",
      "syl": "오"
     },
     {
-     "pos": "E4",
+     "pos": "G4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -130,7 +126,7 @@
      ]
     },
     {
-     "pos": "D4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -139,11 +135,11 @@
      ]
     },
     {
-     "chord": "D",
+     "chord": "Am",
      "syl": "니"
     },
     {
-     "pos": "E4",
+     "pos": "B4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -152,7 +148,7 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -172,11 +168,11 @@
    "texts": [],
    "items": [
     {
-     "chord": "",
-     "syl": ""
+     "chord": "D",
+     "syl": "세"
     },
     {
-     "pos": "G4",
+     "pos": "D5",
      "acc": "",
      "dur": "h.",
      "tie": false,
@@ -203,7 +199,7 @@
      "syl": "상"
     },
     {
-     "pos": "D4",
+     "pos": "G4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -212,7 +208,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -225,8 +221,8 @@
      "syl": "빛"
     },
     {
-     "pos": "F4",
-     "acc": "#",
+     "pos": "G4",
+     "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
@@ -234,7 +230,7 @@
      ]
     },
     {
-     "pos": "D4",
+     "pos": "F4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -248,7 +244,7 @@
    "repeatStart": false,
    "repeatEnd": false,
    "ending": null,
-   "barEnd": "normal",
+   "barEnd": "double",
    "segno": false,
    "coda": false,
    "texts": [],
@@ -258,7 +254,7 @@
      "syl": "네"
     },
     {
-     "pos": "E4",
+     "pos": "G4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -267,17 +263,17 @@
      ]
     },
     {
-     "chord": "C",
-     "syl": ""
-    },
-    {
-     "pos": "C4",
+     "pos": "E4",
      "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
       "주"
      ]
+    },
+    {
+     "chord": "C",
+     "syl": "님"
     },
     {
      "pos": "D4",
@@ -304,7 +300,7 @@
      "syl": "의"
     },
     {
-     "pos": "E4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -313,11 +309,7 @@
      ]
     },
     {
-     "chord": "D7",
-     "syl": "사"
-    },
-    {
-     "pos": "F4",
+     "pos": "B4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -326,17 +318,17 @@
      ]
     },
     {
-     "pos": "E4",
+     "chord": "D7",
+     "syl": "랑"
+    },
+    {
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
       "랑"
      ]
-    },
-    {
-     "chord": "G",
-     "syl": "노"
     },
     {
      "pos": "G4",
@@ -359,7 +351,11 @@
    "texts": [],
    "items": [
     {
-     "pos": "D4",
+     "chord": "G",
+     "syl": "래"
+    },
+    {
+     "pos": "G4",
      "acc": "",
      "dur": "w",
      "tie": false,
@@ -370,5 +366,5 @@
    ]
   }
  ],
- "model": "gemini-3.5-flash-lite"
+ "model": "gemini-3.6-flash"
 }

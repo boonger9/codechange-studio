@@ -17,10 +17,10 @@
    "items": [
     {
      "chord": "Eb",
-     "syl": ""
+     "syl": "하"
     },
     {
-     "pos": "G4",
+     "pos": "B3",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -29,16 +29,16 @@
      ]
     },
     {
-     "pos": "B3",
+     "pos": "E4",
      "acc": "",
      "dur": "q",
      "tie": false,
      "lyrics": [
-      "늘"
+      "느"
      ]
     },
     {
-     "pos": "D4",
+     "pos": "F4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -47,7 +47,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -68,10 +68,10 @@
    "items": [
     {
      "chord": "Ab/C",
-     "syl": ""
+     "syl": "올"
     },
     {
-     "pos": "G4",
+     "pos": "C5",
      "acc": "",
      "dur": "h.",
      "tie": false,
@@ -95,14 +95,10 @@
    "items": [
     {
      "chord": "Cm7",
-     "syl": ""
+     "syl": "라"
     },
     {
-     "chord": "Fm7",
-     "syl": ""
-    },
-    {
-     "pos": "G4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -111,7 +107,7 @@
      ]
     },
     {
-     "pos": "A4",
+     "pos": "D5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -120,7 +116,11 @@
      ]
     },
     {
-     "pos": "B4",
+     "chord": "Fm7",
+     "syl": "는"
+    },
+    {
+     "pos": "E5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -129,7 +129,7 @@
      ]
     },
     {
-     "pos": "C5",
+     "pos": "F5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -150,11 +150,7 @@
    "items": [
     {
      "chord": "Bbsus4",
-     "syl": ""
-    },
-    {
-     "chord": "Bb",
-     "syl": ""
+     "syl": "양"
     },
     {
      "pos": "F5",
@@ -166,7 +162,11 @@
      ]
     },
     {
-     "pos": "D5",
+     "chord": "Bb",
+     "syl": "소"
+    },
+    {
+     "pos": "G5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -190,10 +190,10 @@
    "items": [
     {
      "chord": "Ab",
-     "syl": ""
+     "syl": "리"
     },
     {
-     "pos": "F5",
+     "pos": "A5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -202,7 +202,7 @@
      ]
     },
     {
-     "pos": "E5",
+     "pos": "G5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -211,7 +211,7 @@
      ]
     },
     {
-     "pos": "D5",
+     "pos": "F5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -220,7 +220,7 @@
      ]
     },
     {
-     "pos": "C5",
+     "pos": "E5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -234,17 +234,17 @@
    "repeatStart": false,
    "repeatEnd": false,
    "ending": null,
-   "barEnd": "normal",
+   "barEnd": "final",
    "segno": false,
    "coda": false,
    "texts": [],
    "items": [
     {
      "chord": "Eb/G",
-     "syl": ""
+     "syl": "득"
     },
     {
-     "pos": "B4",
+     "pos": "E5",
      "acc": "",
      "dur": "h",
      "tie": false,
@@ -253,10 +253,10 @@
      ]
     },
     {
-     "rest": "q"
+     "rest": "8"
     },
     {
-     "pos": "G4",
+     "pos": "G5",
      "acc": "",
      "dur": "8",
      "tie": false,
@@ -265,9 +265,9 @@
      ]
     },
     {
-     "pos": "A4",
+     "pos": "F5",
      "acc": "",
-     "dur": "8",
+     "dur": "q",
      "tie": false,
      "lyrics": [
       "지"
@@ -285,11 +285,11 @@
    "texts": [],
    "items": [
     {
-     "chord": "Bb7",
+     "chord": "B♭7",
      "syl": "는"
     },
     {
-     "pos": "G4",
+     "pos": "F5",
      "acc": "",
      "dur": "h.",
      "tie": false,
@@ -298,7 +298,7 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "F5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -312,7 +312,7 @@
    "repeatStart": false,
    "repeatEnd": false,
    "ending": null,
-   "barEnd": "double",
+   "barEnd": "final",
    "segno": false,
    "coda": false,
    "texts": [
@@ -320,11 +320,11 @@
    ],
    "items": [
     {
-     "chord": "Eb",
+     "chord": "E♭",
      "syl": "래"
     },
     {
-     "pos": "G4",
+     "pos": "E5",
      "acc": "",
      "dur": "w",
      "tie": false,
@@ -335,7 +335,7 @@
    ]
   },
   {
-   "repeatStart": true,
+   "repeatStart": false,
    "repeatEnd": false,
    "ending": null,
    "barEnd": "normal",
@@ -344,11 +344,11 @@
    "texts": [],
    "items": [
     {
-     "chord": "Ab",
+     "chord": "A♭",
      "syl": "우"
     },
     {
-     "pos": "E4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -357,7 +357,7 @@
      ]
     },
     {
-     "pos": "D4",
+     "pos": "A4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -366,7 +366,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -375,7 +375,7 @@
      ]
     },
     {
-     "pos": "G4",
+     "pos": "E5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -395,11 +395,11 @@
    "texts": [],
    "items": [
     {
-     "chord": "Bb",
+     "chord": "B♭",
      "syl": "함"
     },
     {
-     "pos": "G4",
+     "pos": "F5",
      "acc": "",
      "dur": "h",
      "tie": false,
@@ -408,7 +408,7 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "D5",
      "acc": "",
      "dur": "h",
      "tie": false,
@@ -432,11 +432,7 @@
      "syl": "손"
     },
     {
-     "chord": "Cm",
-     "syl": ""
-    },
-    {
-     "pos": "G4",
+     "pos": "D5",
      "acc": "",
      "dur": "q.",
      "tie": false,
@@ -445,7 +441,7 @@
      ]
     },
     {
-     "pos": "E4",
+     "pos": "B4",
      "acc": "",
      "dur": "8",
      "tie": false,
@@ -454,7 +450,11 @@
      ]
     },
     {
-     "pos": "B4",
+     "chord": "Cm",
+     "syl": "들"
+    },
+    {
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -463,7 +463,7 @@
      ]
     },
     {
-     "pos": "A4",
+     "pos": "B4",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -487,7 +487,7 @@
      "syl": "주"
     },
     {
-     "pos": "D4",
+     "pos": "A4",
      "acc": "n",
      "dur": "q",
      "tie": false,
@@ -496,7 +496,7 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -505,11 +505,11 @@
      ]
     },
     {
-     "chord": "Bb",
+     "chord": "B♭",
      "syl": "경"
     },
     {
-     "pos": "G4",
+     "pos": "D5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -518,7 +518,7 @@
      ]
     },
     {
-     "pos": "F4",
+     "pos": "C5",
      "acc": "",
      "dur": "q",
      "tie": false,
@@ -530,9 +530,9 @@
   },
   {
    "repeatStart": false,
-   "repeatEnd": true,
+   "repeatEnd": false,
    "ending": null,
-   "barEnd": "normal",
+   "barEnd": "final",
    "segno": false,
    "coda": false,
    "texts": [
@@ -540,11 +540,11 @@
    ],
    "items": [
     {
-     "chord": "Bb7",
+     "chord": "B♭7",
      "syl": "해"
     },
     {
-     "pos": "G4",
+     "pos": "B4",
      "acc": "",
      "dur": "w",
      "tie": false,
@@ -555,5 +555,5 @@
    ]
   }
  ],
- "model": "gemini-3.5-flash-lite"
+ "model": "gemini-3.6-flash"
 }

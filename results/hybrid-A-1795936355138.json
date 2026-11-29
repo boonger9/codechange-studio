@@ -1,0 +1,287 @@
+[
+ {
+  "sheet": "answer_01_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 15,
+  "homrAlone": 38,
+  "errors": 1,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-light"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 2,
+  "seconds": 263
+ },
+ {
+  "sheet": "answer_02_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 18,
+  "homrAlone": 70,
+  "errors": 2,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 1,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "7마디",
+    "expected": "(없음)",
+    "actual": "7:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 1절",
+    "expected": "으",
+    "actual": "은"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 2,
+  "seconds": 103
+ },
+ {
+  "sheet": "answer_03_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 46,
+  "homrAlone": 67,
+  "errors": 13,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 12,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "(없음)",
+    "actual": "라"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "라",
+    "actual": "나"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "나",
+    "actual": "는"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "는",
+    "actual": "가"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "가",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "렵",
+    "actual": "럽"
+   },
+   {
+    "cat": "가사",
+    "where": "13마디 1절",
+    "expected": "님",
+    "actual": "이"
+   },
+   {
+    "cat": "가사",
+    "where": "13마디 1절",
+    "expected": "이",
+    "actual": "함"
+   },
+   {
+    "cat": "가사",
+    "where": "13마디 1절",
+    "expected": "함",
+    "actual": "께"
+   },
+   {
+    "cat": "가사",
+    "where": "14마디 1절",
+    "expected": "께",
+    "actual": "하"
+   },
+   {
+    "cat": "가사",
+    "where": "14마디 1절",
+    "expected": "하",
+    "actual": "시"
+   },
+   {
+    "cat": "가사",
+    "where": "14마디 1절",
+    "expected": "시",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 3,
+  "seconds": 108
+ },
+ {
+  "sheet": "answer_04_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 21,
+  "homrAlone": 50,
+  "errors": 1,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "5마디",
+    "expected": "(없음)",
+    "actual": "5:bar-light-heavy"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 2,
+  "seconds": 55
+ },
+ {
+  "sheet": "answer_05_p1.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 35,
+  "homrAlone": 58,
+  "errors": 8,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 1,
+   "코드": 6,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "6마디",
+    "expected": "(없음)",
+    "actual": "6:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "늘",
+    "actual": "느"
+   },
+   {
+    "cat": "코드",
+    "where": "7마디",
+    "expected": "Bb7",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "8마디",
+    "expected": "Eb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "9마디",
+    "expected": "Ab",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "10마디",
+    "expected": "Bb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "12마디",
+    "expected": "Bb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "13마디",
+    "expected": "Bb7",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 2,
+  "seconds": 72
+ }
+]
