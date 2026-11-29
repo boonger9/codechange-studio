@@ -1,5 +1,7 @@
 // 위치 기반 연결: homr 음표 위치(imgpos) + RapidOCR 글자 위치 → 가사·코드를 바로 아래·위 음표에 붙임
 import { durTicks } from './sheetjson.js';
+import { parseChordSymbol } from '../core/chord.js';
+const isChord = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
 // AI 글자(가사·코드 이름)는 '맞춤법 교정용'으로만 쓴다. 자리는 그림 속 위치로 정한다.
 
 const HANGUL = /[가-힣]/;
@@ -351,7 +353,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const evs = systems[si].events.filter((e) => e.x !== null);
     const gap = median(evs.slice(1).map((e, i) => e.x - evs[i].x)) || charH * 2;
     // 코드 이름 교정: AI 코드와 순서대로 짝짓기 (첫 글자=근음이 같으면 가까움)
-    const names = alignDP(toks, aiChordsBySys[si], (t, a) => (t.t[0] === a[0] ? (t.t.replace(/[^A-Za-z0-9#b/]/g, '') === a ? 0 : 0.3) : 1.5), () => 1, () => 1);
+    const names = alignDP(toks, aiChordsBySys[si], (t, a) => (t.t[0] === a[0] ? (t.t.replace(/[^A-Za-z0-9#b/]/g, '') === a ? 0 : 0.3) : (isChord(t.t) ? 3 : 1.5)), () => 1, () => 1);
     for (const [t, a] of names) if (t && a) { if (t.t !== a) report.textFixes.push(`코드 "${t.t}"→"${a}"`); t.name = a; }
     // 1순위: 바로 아래 1절 가사 글자 (코드와 가사는 같은 글자 인식으로 잰 위치라 서로 잘 맞음)
     const anchors = evs.filter((e) => e.lyricX0 !== undefined);

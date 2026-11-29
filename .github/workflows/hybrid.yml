@@ -8,6 +8,7 @@ on:
       model: { description: 'Gemini 모델 (비우면 자동)', default: '' }
       use_cache: { description: '저장된 AI 읽기 재사용 (yes/no)', default: 'no' }
       no_lite: { description: '가벼운(lite) 모델 금지 (yes/no)', default: 'no' }
+      no_ai: { description: 'AI 호출 없이 캐시만 (yes/no)', default: 'no' }
 permissions:
   contents: write
 concurrency: hybrid
@@ -32,7 +33,7 @@ jobs:
         run: |
           python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" onnxruntime
           mkdir -p out/homr
-          for f in $SHEETS/*.png $SHEETS/*.jpg; do [ -f "$f" ] || continue; cp "$f" out/homr/; done
+          node tools/deskew.mjs out/homr $(ls $SHEETS/*.png $SHEETS/*.jpg 2>/dev/null)
           for f in out/homr/*.png out/homr/*.jpg; do [ -f "$f" ] || continue
             if [ -n "${{ github.event.inputs.only }}" ] && [[ "$f" != *"answer_${{ github.event.inputs.only }}"* ]]; then continue; fi
             echo "== $f"; timeout 1200 /tmp/v-homr/bin/homr "$f" 2>&1 | grep -v libcu | tail -2 || echo "실패 $f"
@@ -52,6 +53,7 @@ jobs:
           [ -n "${{ github.event.inputs.model }}" ] && A="$A --model ${{ github.event.inputs.model }}"
           [ "${{ github.event.inputs.use_cache }}" = "yes" ] && A="$A --use-cache"
           [ "${{ github.event.inputs.no_lite }}" = "yes" ] && A="$A --no-lite"
+          [ "${{ github.event.inputs.no_ai }}" = "yes" ] && unset GEMINI_API_KEY
           node tools/hybrid.mjs $A
       - name: 결과 저장
         if: always()
