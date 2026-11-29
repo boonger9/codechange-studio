@@ -123,6 +123,12 @@ read_with: "docs/설계서.md (v1.5), docs/test-log.md"
 - 기울어진 사진은 homr·글자 인식 전에 `tools/deskew.mjs`로 바로 세운다.
 - 기울어진 사진: 가사·코드 행을 위에서부터 순서로 줄에 배정, 코드-가사 짝은 기울기만큼 가로 보정, 인식이 줄 전체를 놓치면 AI 가사로 채움(음표 수가 같을 때만).
 
+**사이트 첫 화면 (2026-11-29 배포):** https://boonger9.github.io/codechange-studio/
+- `site/`(화면) + `tools/build_site.mjs`(src/core·Verovio·Leipzig 글꼴·시험곡을 `_site/`로 묶음) + `.github/workflows/pages.yml`(main에 push하면 자동 배포, Pages 소스는 GitHub Actions로 사용자가 켬).
+- 되는 것: 시험곡 5곡, MusicXML 올리기(이 기기 localStorage에 저장), 키 바꾸기(검산 통과만 표시), 폰·화면 보기, A4 인쇄·PDF, MusicXML 내려받기.
+- 아직: 사진·PDF 읽기 연결(서버 필요), 로그인·공유(Firebase), 수정 요청.
+- 작업 공간에서는 github.io에 접속할 수 없다 → 로컬 `python3 -m http.server -d _site` + Playwright(google-chrome)로 시험한다.
+
 ## 7. 바로 다음 할 일 (순서대로)
 
 1. **B계단 남은 11장을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행(lite 캐시만 다시 읽음). 무료 한도는 **모델마다 하루 20회**, 한국 오후 5시에 다시 채워진다. 정식 모델로 읽은 6장(A 5장 제외)은 이미 0개.
