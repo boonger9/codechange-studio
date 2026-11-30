@@ -1,0 +1,41 @@
+# 처리기: 5분마다 대기열을 확인해서 사진 악보 읽기·수정 요청을 처리
+# 공개 저장소이므로 로그에 악보 내용을 남기지 않는다 (tools/worker.mjs 참고)
+name: 처리기
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+concurrency: { group: worker, cancel-in-progress: false }
+permissions:
+  contents: read
+jobs:
+  work:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - id: check
+        name: 대기열 확인
+        env: { FIREBASE_SA: '${{ secrets.FIREBASE_SA }}' }
+        run: node tools/worker.mjs --check
+      - if: steps.check.outputs.need_read == 'true'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - if: steps.check.outputs.need_read == 'true'
+        id: homr-cache
+        uses: actions/cache@v4
+        with: { path: /tmp/v-homr, key: homr-venv-v1-${{ runner.os }} }
+      - if: steps.check.outputs.need_read == 'true'
+        name: 악보 인식 프로그램 준비
+        run: |
+          sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || true
+          if [ ! -x /tmp/v-homr/bin/homr ]; then python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" onnxruntime; fi
+      - if: steps.check.outputs.has_jobs == 'true'
+        name: 처리
+        env:
+          FIREBASE_SA: '${{ secrets.FIREBASE_SA }}'
+          GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
+        run: node tools/worker.mjs

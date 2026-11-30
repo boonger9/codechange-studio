@@ -86,3 +86,24 @@ Return {"verses":[["syl","syl",...], ...]} — one array per lyric line (top lin
 Copy every syllable exactly as printed (check each Hangul block carefully: vowels, final consonants). Ignore chord symbols, numbers, and music.
 Return ONLY JSON.`;
 }
+
+// 수정 요청: 한 마디 JSON + 사람이 쓴 요청 → 고친 마디 JSON
+export function fixPrompt({ measureJson, before, after, request, keySignature, time }) {
+  return `You correct ONE measure of a lead sheet (melody + chord symbols + Korean lyrics) according to a person's request.
+The measure is written in this JSON format (staff positions are in treble clef and IGNORE the key signature):
+${FORMAT}
+
+Key signature of the song: ${JSON.stringify(keySignature || {})}  Time signature: ${time || '4/4'}
+Previous measure (for context, do NOT return it): ${JSON.stringify(before || null)}
+MEASURE TO FIX: ${JSON.stringify(measureJson)}
+Next measure (for context, do NOT return it): ${JSON.stringify(after || null)}
+
+The person's request (Korean): """${request}"""
+
+Rules:
+- Change ONLY what the request asks for. Keep every other item exactly as it is (same order, same values).
+- The measure's total duration must stay the same unless the request clearly says the rhythm is wrong.
+- Chord symbols: write ♯ as "#" and ♭ as "b". Lyrics: one Hangul syllable per note.
+- If the request is unclear or impossible, return the measure unchanged and explain in "note".
+Return ONLY JSON: {"measure": { ...the corrected measure... }, "note": "one short sentence in Korean describing what you changed"}`;
+}
