@@ -1,0 +1,62 @@
+rules_version = '2';
+// 찬양 스튜디오 데이터베이스 보안 규칙
+// - 관리자(목사님) 1명 + 관리자가 초청한 메일 주소만 읽고 쓸 수 있다.
+// - 로그인은 구글 계정(메일 인증됨)만 인정한다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function email() {
+      return request.auth.token.email.lower();
+    }
+    function isAdmin() {
+      return signedIn() && email() == 'boonger235@gmail.com';
+    }
+    function isMember() {
+      return isAdmin() || (signedIn()
+        && exists(/databases/$(database)/documents/access/members)
+        && email() in get(/databases/$(database)/documents/access/members).data.emails);
+    }
+
+    // 초청 명단: 초청된 사람은 읽기만, 관리자만 고침
+    match /access/members {
+      allow read: if isMember();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['emails', 'updatedAt'])
+        && request.resource.data.emails is list
+        && request.resource.data.emails.size() <= 50;
+      allow delete: if false;
+    }
+
+    // 곡: 초청된 사람끼리 모두 공유
+    match /songs/{songId} {
+      function validSong(d) {
+        return d.keys().hasOnly(['title', 'tonic', 'mode', 'xml', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy', 'source'])
+          && d.title is string && d.title.size() <= 200
+          && d.tonic is string && d.tonic.size() <= 3
+          && d.mode in ['major', 'minor']
+          && d.xml is string && d.xml.size() < 900000;
+      }
+      allow read: if isMember();
+      allow create: if isMember() && validSong(request.resource.data)
+        && request.resource.data.createdBy == email();
+      allow update: if isMember() && validSong(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin() || (isMember() && resource.data.createdBy == email());
+
+      // 고친 기록 (되돌리기용): 추가만, 고치거나 지우지 않음
+      match /history/{historyId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.by == email();
+        allow update, delete: if false;
+      }
+    }
+
+    // 그 밖의 모든 곳은 막음
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

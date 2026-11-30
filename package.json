@@ -18,5 +18,10 @@
     "sharp": "^0.35.5",
     "verovio": "^6.4.1"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "firebase": "^13.4.0"
+  }
 }

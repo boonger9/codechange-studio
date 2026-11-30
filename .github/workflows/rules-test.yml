@@ -1,0 +1,18 @@
+# 데이터베이스 보안 규칙 시험 (Firestore 에뮬레이터)
+name: 보안 규칙 시험
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', 'tests/rules/**', '.github/workflows/rules-test.yml']
+  workflow_dispatch:
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-ccs "node --test tests/rules/"
