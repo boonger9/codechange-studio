@@ -36,6 +36,10 @@
     <!-- 초청된 사람 -->
     <div id="member-box" hidden>
       <button class="big primary" data-go="#/upload">＋ 새 악보 올리기</button>
+      <div id="jobs-box" hidden>
+        <h2>읽는 중인 악보</h2>
+        <ul id="jobs" class="songs"></ul>
+      </div>
       <h2>곡 목록 <small class="muted" id="song-count"></small></h2>
       <ul id="my-songs" class="songs"></ul>
       <p id="my-empty" class="muted" hidden>아직 올린 곡이 없습니다.</p>
@@ -76,6 +80,7 @@
         <input type="file" accept=".musicxml,.xml,application/vnd.recordare.musicxml+xml,text/xml" data-kind="xml" hidden>
       </label>
     </div>
+    <p class="muted small">사진은 악보 한 장이 화면에 꽉 차고 반듯하게, 그림자 없이 찍으면 가장 정확합니다. 여러 쪽 악보는 PDF로 올리거나 한 장씩 올려 주세요. 읽는 데 보통 5~15분 걸리고, 다 되면 곡 목록에 나타납니다.</p>
     <div id="up-msg" class="msg" hidden></div>
   </section>
 
@@ -95,11 +100,35 @@
     </div>
     <div class="actions">
       <button id="btn-print" class="primary">🖨️ A4 인쇄 · PDF 저장</button>
+      <button id="btn-share" hidden>🔗 찬양팀 링크</button>
       <button id="btn-xml">MusicXML 내려받기</button>
       <button id="btn-delete" class="danger" hidden>이 곡 지우기</button>
     </div>
     <div id="song-msg" class="msg" hidden></div>
+    <div id="share-box" class="card" hidden>
+      <p><b>찬양팀 링크</b> — 로그인 없이 이 키의 악보만 볼 수 있습니다.</p>
+      <div class="row"><input id="share-url" readonly><button id="btn-copy" class="primary">복사</button></div>
+    </div>
+    <p id="fix-hint" class="muted small" hidden>이상한 마디가 있으면 그 마디를 눌러 고쳐 달라고 요청하세요. 주황 점은 확인이 필요해 보이는 마디입니다(인쇄에는 안 나옴).</p>
     <div id="score" class="score" aria-label="악보"></div>
+    <div id="fix-box" class="card" hidden>
+      <p><b id="fix-title"></b></p>
+      <textarea id="fix-text" rows="3" placeholder="무엇이 틀렸나요? 예: 셋째 박 코드는 D입니다 / 가사 '은'이 아니라 '으'입니다"></textarea>
+      <div class="actions"><button id="btn-fix-send" class="primary">고쳐 주세요</button><button id="btn-fix-cancel">닫기</button></div>
+    </div>
+    <div id="hist-box" hidden>
+      <h2>고친 기록</h2>
+      <ul id="hist" class="songs"></ul>
+    </div>
+  </section>
+
+  <!-- 찬양팀 보기 (로그인 없이) -->
+  <section id="view-team" class="view" hidden>
+    <h1 id="team-title"></h1>
+    <p class="muted" id="team-key"></p>
+    <div class="actions"><button id="btn-team-print" class="primary">🖨️ A4 인쇄 · PDF 저장</button></div>
+    <div id="team-msg" class="msg" hidden></div>
+    <div id="team-score" class="score" aria-label="악보"></div>
   </section>
 </main>
 

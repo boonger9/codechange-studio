@@ -21,7 +21,7 @@ let db;
 try { db = fb.initializeFirestore(app, { localCache: fb.persistentLocalCache() }); } // 예배 중 인터넷이 끊겨도 본 곡은 열림
 catch { db = fb.initializeFirestore(app, {}); }
 
-const state = { user: null, member: false, admin: false, songs: [], unsub: null, ready: false };
+const state = { user: null, member: false, admin: false, songs: [], jobs: [], unsub: null, unsubJobs: null, ready: false };
 
 // ---------- 악보 정보 ----------
 function songInfo(xml) {
@@ -109,7 +109,8 @@ fb.getRedirectResult(auth).catch((e) => { $('#login-msg').textContent = friendly
 
 fb.onAuthStateChanged(auth, async (user) => {
   if (state.unsub) { state.unsub(); state.unsub = null; }
-  state.user = user; state.member = false; state.admin = false; state.songs = [];
+  if (state.unsubJobs) { state.unsubJobs(); state.unsubJobs = null; }
+  state.user = user; state.member = false; state.admin = false; state.songs = []; state.jobs = [];
   $('#me').hidden = !user;
   $('#me-email').textContent = user ? user.email : '';
   if (user) {
@@ -128,6 +129,15 @@ fb.onAuthStateChanged(auth, async (user) => {
     } catch (e) {
       state.member = false;
       if (!String(e.code).includes('permission-denied')) console.warn(e);
+    }
+    if (state.member) {
+      // 읽는 중·실패한 사진 악보 (실시간)
+      const jq = fb.query(fb.collection(db, 'jobs'), fb.where('status', 'in', ['queued', 'working', 'failed']));
+      state.unsubJobs = fb.onSnapshot(jq, (snap) => {
+        state.jobs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((j) => j.kind === 'read' || j.createdBy === state.user.email.toLowerCase())
+          .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+        if (!location.hash || location.hash === '#/') drawJobs();
+      }, () => {});
     }
   }
   state.ready = true;
@@ -153,6 +163,38 @@ function drawHome() {
   for (const s of state.songs) ul.appendChild(li(`#/song/f/${s.id}`, s.title, keyLabel(s.tonic, s.mode), s.createdBy ? s.createdBy.split('@')[0] : ''));
   $('#my-empty').hidden = state.songs.length > 0;
   $('#song-count').textContent = state.songs.length ? `${state.songs.length}곡` : '';
+  drawJobs();
+}
+const JOB_ST = { queued: '기다리는 중', working: '처리 중', failed: '실패' };
+function drawJobs() {
+  const jobs = state.jobs.filter((j) => j.kind === 'read');
+  $('#jobs-box').hidden = !(state.member && jobs.length);
+  const ul = $('#jobs');
+  ul.innerHTML = '';
+  for (const j of jobs) {
+    const l = document.createElement('li');
+    l.className = `job ${j.status}`;
+    const t = document.createElement('div'); t.textContent = `${j.title || '제목 없는 악보'} — ${JOB_ST[j.status] || j.status}`;
+    const st = document.createElement('div'); st.className = 'st';
+    st.textContent = j.message || (j.status === 'queued' ? '곧 읽기 시작합니다. (5분 안에 시작, 읽는 데 3~10분)' : '');
+    l.append(t, st);
+    const mine = j.createdBy === state.user.email.toLowerCase();
+    if (j.status === 'failed' || mine || state.admin) {
+      const box = document.createElement('div'); box.className = 'actions';
+      if (j.status === 'failed') {
+        const r = document.createElement('button'); r.textContent = '다시 시도';
+        r.onclick = () => fb.updateDoc(fb.doc(db, 'jobs', j.id), { status: 'queued', message: '다시 기다리는 중입니다.' }).catch((e) => alert(friendly(e)));
+        box.appendChild(r);
+      }
+      if ((mine || state.admin) && j.status !== 'working') {
+        const d = document.createElement('button'); d.className = 'danger'; d.textContent = '취소';
+        d.onclick = () => { if (confirm('이 악보 읽기를 취소할까요?')) fb.deleteDoc(fb.doc(db, 'jobs', j.id)).catch((e) => alert(friendly(e))); };
+        box.appendChild(d);
+      }
+      l.appendChild(box);
+    }
+    ul.appendChild(l);
+  }
 }
 async function viewHome() {
   show('view-home');
@@ -205,36 +247,191 @@ $('#btn-inv-add').onclick = async () => {
 
 // ---------- 곡 보기 ----------
 let current = null; // { xml, info, target, shownXml, songId, createdBy }
+let unsubSong = null, unsubHist = null, unsubFix = null;
+function stopSongWatch() { for (const u of [unsubSong, unsubHist, unsubFix]) if (u) u(); unsubSong = unsubHist = unsubFix = null; }
 async function viewSong(kind, id) {
   show('view-song');
+  stopSongWatch();
   msg($('#song-msg'), '');
   $('#score').innerHTML = '';
-  $('#btn-delete').hidden = true;
+  for (const b of ['#btn-delete', '#btn-share', '#share-box', '#fix-box', '#fix-hint', '#hist-box']) $(b).hidden = true;
   try {
-    let xml, title, songId = null, createdBy = null;
     if (kind === 's') {
       const s = (await loadSamples()).find((x) => x.id === id);
       if (!s) throw new Error('시험곡을 찾지 못했습니다.');
-      xml = await (await fetch(`samples/${s.file}`)).text(); title = s.title;
-    } else {
-      if (!state.member) throw new Error(state.user ? '초청된 계정만 볼 수 있는 곡입니다.' : '로그인해 주세요.');
-      const snap = await fb.getDoc(fb.doc(db, 'songs', id));
-      if (!snap.exists()) throw new Error('곡을 찾지 못했습니다. 지워졌을 수 있습니다.');
-      const d = snap.data();
-      xml = d.xml; title = d.title; songId = id; createdBy = d.createdBy;
+      await openSong({ xml: await (await fetch(`samples/${s.file}`)).text(), title: s.title });
+      return;
     }
-    const info = songInfo(xml);
-    current = { xml, info, target: info.tonic, shownXml: xml, songId, createdBy };
-    $('#song-title').textContent = title || info.title || '(제목 없음)';
-    $('#song-key').textContent = `원래 키: ${keyLabel(info.tonic, info.mode)}`;
-    const mine = state.user && createdBy && state.user.email.toLowerCase() === createdBy;
-    $('#btn-delete').hidden = !(songId && (state.admin || mine));
-    drawKeys();
-    await redraw();
+    if (!state.member) throw new Error(state.user ? '초청된 계정만 볼 수 있는 곡입니다.' : '로그인해 주세요.');
+    let first = true;
+    // 곡이 고쳐지면(수정 요청·되돌리기) 화면도 바로 바뀜
+    unsubSong = fb.onSnapshot(fb.doc(db, 'songs', id), async (snap) => {
+      if (!snap.exists()) { msg($('#song-msg'), '곡을 찾지 못했습니다. 지워졌을 수 있습니다.', true); return; }
+      const d = snap.data();
+      if (!first && current && current.xml === d.xml) return;
+      const keep = !first && current ? { target: current.target } : null;
+      first = false;
+      await openSong({ xml: d.xml, title: d.title, songId: id, createdBy: d.createdBy, suspects: d.suspects || [] }, keep);
+    }, (e) => msg($('#song-msg'), friendly(e), true));
+    unsubHist = fb.onSnapshot(fb.query(fb.collection(db, 'songs', id, 'history'), fb.orderBy('at', 'desc')), (snap) => drawHistory(id, snap.docs), () => {});
   } catch (e) {
     msg($('#song-msg'), friendly(e), true);
   }
 }
+async function openSong({ xml, title, songId = null, createdBy = null, suspects = [] }, keep = null) {
+  const info = songInfo(xml);
+  current = { xml, info, target: keep && keep.target ? keep.target : info.tonic, shownXml: xml, songId, createdBy, suspects };
+  $('#song-title').textContent = title || info.title || '(제목 없음)';
+  $('#song-key').textContent = `원래 키: ${keyLabel(info.tonic, info.mode)}`;
+  const mine = state.user && createdBy && state.user.email.toLowerCase() === createdBy;
+  $('#btn-delete').hidden = !(songId && (state.admin || mine));
+  $('#btn-share').hidden = !songId;
+  $('#fix-hint').hidden = !songId;
+  drawKeys();
+  await redraw();
+}
+
+// ---------- 악보 위 표시: 의심 마디 점(화면에만), 마디 누르면 수정 요청 ----------
+function decorateScore() {
+  if (!current || !current.songId) return;
+  const ms = [...$('#score').querySelectorAll('g.measure')];
+  const sus = new Set(current.suspects || []);
+  ms.forEach((g, i) => {
+    g.addEventListener('click', () => openFix(i + 1, g));
+    if (!sus.has(i + 1)) return;
+    const staff = g.querySelector('g.staff') || g;
+    try {
+      const b = staff.getBBox();
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', b.x + 120); c.setAttribute('cy', b.y - 120); c.setAttribute('r', 55);
+      c.setAttribute('fill', '#e8892b'); c.setAttribute('class', 'suspect');
+      g.appendChild(c);
+    } catch { /* 표시 못 해도 괜찮음 */ }
+  });
+}
+let fixMeasure = 0;
+function openFix(n, g) {
+  if (!state.member || !current || !current.songId) return;
+  document.querySelectorAll('#score g.measure.sel').forEach((x) => x.classList.remove('sel'));
+  g.classList.add('sel');
+  fixMeasure = n;
+  $('#fix-title').textContent = `${n}번째 마디 고치기`;
+  $('#fix-text').value = '';
+  $('#fix-box').hidden = false;
+  $('#fix-box').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('#fix-text').focus();
+}
+$('#btn-fix-cancel').onclick = () => { $('#fix-box').hidden = true; document.querySelectorAll('#score g.measure.sel').forEach((x) => x.classList.remove('sel')); };
+$('#btn-fix-send').onclick = async () => {
+  const text = $('#fix-text').value.trim();
+  if (!text) { $('#fix-text').focus(); return; }
+  try {
+    const ref = fb.doc(fb.collection(db, 'jobs'));
+    await fb.setDoc(ref, { kind: 'fix', status: 'queued', createdBy: state.user.email.toLowerCase(), createdAt: fb.serverTimestamp(), songId: current.songId, measure: fixMeasure, request: text.slice(0, 1000) });
+    $('#fix-box').hidden = true;
+    msg($('#song-msg'), `${fixMeasure}번째 마디 수정 요청을 보냈습니다. 5~10분 안에 고쳐지고 화면이 저절로 바뀝니다.`);
+    if (unsubFix) unsubFix();
+    unsubFix = fb.onSnapshot(ref, (snap) => {
+      const j = snap.data();
+      if (!j) return;
+      if (j.status === 'done') { msg($('#song-msg'), j.message || '고쳤습니다.'); unsubFix(); unsubFix = null; }
+      else if (j.status === 'failed') { msg($('#song-msg'), j.message || '고치지 못했습니다.', true); unsubFix(); unsubFix = null; }
+      else if (j.message) msg($('#song-msg'), j.message);
+    });
+  } catch (e) { msg($('#song-msg'), friendly(e), true); }
+};
+
+// ---------- 고친 기록·되돌리기 ----------
+function drawHistory(songId, docs) {
+  $('#hist-box').hidden = !docs.length;
+  const ul = $('#hist');
+  ul.innerHTML = '';
+  for (const d of docs.slice(0, 30)) {
+    const h = d.data();
+    const l = document.createElement('li'); l.className = 'hist';
+    const t = document.createElement('span');
+    const when = h.at && h.at.toDate ? h.at.toDate().toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    t.textContent = `${when} · ${(h.by || '').split('@')[0]} · ${h.note || ''}`;
+    const b = document.createElement('button'); b.textContent = '이 고침 전으로 되돌리기';
+    b.onclick = async () => {
+      if (!confirm('이 고침을 하기 전 상태로 되돌릴까요? (되돌린 것도 기록에 남습니다)')) return;
+      try {
+        const me = state.user.email.toLowerCase();
+        const cur = await fb.getDoc(fb.doc(db, 'songs', songId));
+        await fb.setDoc(fb.doc(fb.collection(db, 'songs', songId, 'history')), { by: me, at: fb.serverTimestamp(), xml: cur.data().xml, note: `되돌림 (${h.note || ''})`.slice(0, 300) });
+        await fb.updateDoc(fb.doc(db, 'songs', songId), { xml: h.xml, updatedBy: me, updatedAt: fb.serverTimestamp() });
+        await refreshShares(songId, h.xml);
+      } catch (e) { msg($('#song-msg'), friendly(e), true); }
+    };
+    l.append(t, b); ul.appendChild(l);
+  }
+}
+
+// ---------- 찬양팀 링크 ----------
+const teamUrl = (id) => `${location.origin}${location.pathname}#/t/${id}`;
+$('#btn-share').onclick = async () => {
+  if (!current || !current.songId) return;
+  busy(true, '링크를 만드는 중…');
+  try {
+    const me = state.user.email.toLowerCase();
+    // 같은 곡·같은 키 링크가 이미 있으면 그것을 씀
+    const ex = await fb.getDocs(fb.query(fb.collection(db, 'shares'), fb.where('songId', '==', current.songId)));
+    let id = (ex.docs.find((d) => d.data().tonic === current.target && d.data().dir === dir()) || {}).id;
+    if (!id) {
+      const ref = fb.doc(fb.collection(db, 'shares'));
+      await fb.setDoc(ref, { songId: current.songId, title: $('#song-title').textContent.slice(0, 200), tonic: current.target, mode: current.info.mode, dir: dir(), xml: current.shownXml, createdBy: me, createdAt: fb.serverTimestamp() });
+      id = ref.id;
+    }
+    $('#share-url').value = teamUrl(id);
+    $('#share-box').hidden = false;
+    busy(false);
+    if (navigator.share) navigator.share({ title: $('#song-title').textContent, text: `${$('#song-title').textContent} (${keyLabel(current.target, current.info.mode)})`, url: teamUrl(id) }).catch(() => {});
+  } catch (e) { busy(false); msg($('#song-msg'), friendly(e), true); }
+};
+$('#btn-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#share-url').value); $('#btn-copy').textContent = '복사됨'; setTimeout(() => { $('#btn-copy').textContent = '복사'; }, 1500); }
+  catch { $('#share-url').select(); }
+};
+async function refreshShares(songId, xml) {
+  const ex = await fb.getDocs(fb.query(fb.collection(db, 'shares'), fb.where('songId', '==', songId)));
+  for (const d of ex.docs) {
+    const s = d.data();
+    const r = await transposeXml(xml, s.tonic, s.dir || 'nearest');
+    if (r.ok) await fb.updateDoc(d.ref, { xml: r.xml, updatedAt: fb.serverTimestamp() });
+  }
+}
+
+// ---------- 찬양팀 보기 (로그인 없이) ----------
+let teamXml = null;
+async function viewTeam(id) {
+  show('view-team');
+  stopSongWatch();
+  msg($('#team-msg'), '');
+  $('#team-score').innerHTML = '';
+  busy(true);
+  try {
+    let first = true;
+    unsubSong = fb.onSnapshot(fb.doc(db, 'shares', id), async (snap) => {
+      if (!snap.exists()) { busy(false); msg($('#team-msg'), '링크가 없어졌거나 주소가 틀렸습니다. 찬양인도자에게 다시 받아 주세요.', true); return; }
+      const d = snap.data();
+      if (!first && d.xml === teamXml) return;
+      first = false;
+      teamXml = d.xml;
+      $('#team-title').textContent = d.title;
+      $('#team-key').textContent = keyLabel(d.tonic, d.mode);
+      document.title = `${d.title} — 찬양 스튜디오`;
+      await renderScreen(d.xml, $('#team-score'));
+      busy(false);
+    }, (e) => { busy(false); msg($('#team-msg'), friendly(e), true); });
+  } catch (e) { busy(false); msg($('#team-msg'), friendly(e), true); }
+}
+$('#btn-team-print').onclick = async () => {
+  if (!teamXml) return;
+  busy(true, 'A4로 준비하는 중…');
+  try { await renderA4(teamXml, $('#print-area')); busy(false); setTimeout(() => window.print(), 50); }
+  catch (e) { busy(false); msg($('#team-msg'), friendly(e), true); }
+};
+
 function drawKeys() {
   const box = $('#keys');
   box.innerHTML = '';
@@ -268,6 +465,7 @@ async function redraw() {
     }
     current.shownXml = xml;
     await renderScreen(xml, $('#score'));
+    decorateScore();
   } catch (e) {
     msg($('#song-msg'), friendly(e), true);
   }
@@ -298,6 +496,38 @@ $('#btn-delete').onclick = async () => {
   catch (e) { msg($('#song-msg'), friendly(e), true); }
 };
 
+// ---------- 사진·PDF → 읽기 대기열 ----------
+const PART = 900000;
+async function imageBytes(file) {
+  if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    if (file.size > 12 * 1024 * 1024) throw new Error('PDF가 너무 큽니다(12MB 이하).');
+    return { bytes: new Uint8Array(await file.arrayBuffer()), mime: 'application/pdf' };
+  }
+  // 사진: 방향 바로잡고 긴 쪽 3000px 이하 JPEG로 줄임 (글자가 뭉개지지 않을 만큼)
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { throw new Error('이 사진 형식은 열 수 없습니다. JPG나 PNG로 올려 주세요. (아이폰 HEIC는 "가장 호환성 높은 형식"으로 찍거나 스크린샷으로 올려 주세요)'); }
+  const k = Math.min(1, 3000 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  if (Math.min(c.width, c.height) < 900) throw new Error('사진이 너무 작습니다. 악보가 화면에 꽉 차게 다시 찍어 주세요.');
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.9));
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), mime: 'image/jpeg' };
+}
+async function uploadForReading(file, title) {
+  const { bytes, mime } = await imageBytes(file);
+  const n = Math.ceil(bytes.length / PART);
+  if (n > 20) throw new Error('파일이 너무 큽니다.');
+  const ref = fb.doc(fb.collection(db, 'jobs'));
+  await fb.setDoc(ref, { kind: 'read', status: 'queued', createdBy: state.user.email.toLowerCase(), createdAt: fb.serverTimestamp(), title: (title || '').slice(0, 200), mime, parts: n });
+  for (let i = 0; i < n; i++) {
+    await fb.setDoc(fb.doc(db, 'jobs', ref.id, 'parts', String(i).padStart(3, '0')), { data: fb.Bytes.fromUint8Array(bytes.subarray(i * PART, (i + 1) * PART)) });
+  }
+}
+
 // ---------- 올리기 ----------
 document.querySelectorAll('#view-upload input[type=file]').forEach((inp) => {
   inp.addEventListener('change', async () => {
@@ -307,7 +537,13 @@ document.querySelectorAll('#view-upload input[type=file]').forEach((inp) => {
     const box = $('#up-msg');
     if (!state.member) { msg(box, '초청된 계정으로 로그인해야 올릴 수 있습니다.', true); return; }
     if (inp.dataset.kind === 'image') {
-      msg(box, `"${f.name}" — 사진·PDF 악보를 읽는 기능은 지금 마지막 시험 중이라 아직 이 화면에 연결되지 않았습니다. 연결되면 여기서 바로 처리됩니다. (MusicXML 파일은 지금 바로 됩니다)`);
+      busy(true, '사진을 올리는 중…');
+      try {
+        await uploadForReading(f, $('#up-title').value.trim());
+        $('#up-title').value = '';
+        busy(false);
+        location.hash = '#/';
+      } catch (e) { busy(false); msg(box, friendly(e), true); }
       return;
     }
     if (/\.mxl$/i.test(f.name)) { msg(box, '압축된 MusicXML(.mxl)은 아직 지원하지 않습니다. 악보 프로그램에서 "압축하지 않은 MusicXML(.musicxml)"로 저장해 주세요.', true); return; }
@@ -336,6 +572,9 @@ document.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { loca
 async function route() {
   const h = location.hash || '#/';
   let m;
+  if ((m = h.match(/^#\/t\/([\w-]+)$/))) { $('.top').classList.add('team'); await viewTeam(m[1]); return; }
+  $('.top').classList.remove('team');
+  if (!/^#\/song\//.test(h)) stopSongWatch();
   if (h === '#/upload') { show('view-upload'); msg($('#up-msg'), state.member ? '' : '초청된 계정으로 로그인해야 올릴 수 있습니다.', !state.member); }
   else if (h === '#/invite') await viewInvite();
   else if ((m = h.match(/^#\/song\/(s|f)\/([\w-]+)$/))) { if (m[1] === 's' || state.ready) await viewSong(m[1], m[2]); }

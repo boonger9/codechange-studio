@@ -53,7 +53,7 @@ async function ai() {
   if (client && client.model) return client;
   if (!process.env.GEMINI_API_KEY) throw Object.assign(new Error('AI 열쇠 없음'), { busy: true });
   client = new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, log: aiLog, allowLite: process.env.WORKER_ALLOW_LITE === '1' });
-  try { client.model = await client.warmup(); } catch { client = null; throw Object.assign(new Error('busy'), { busy: true }); }
+  try { await client.warmup(); } catch { client = null; throw Object.assign(new Error("busy"), { busy: true }); }
   return client;
 }
 
@@ -62,6 +62,11 @@ for (const snap of jobs) {
   const ref = snap.ref;
   const job = snap.data();
   const t0 = Date.now();
+  if (job.kind === 'read' && job.parts) {
+    const have = (await ref.collection('parts').count().get()).data().count;
+    const age = Date.now() - (job.createdAt?.toMillis?.() || 0);
+    if (have < job.parts && age < 15 * 60 * 1000) { log(`작업 ${ref.id}: 아직 올리는 중 — 건너뜀`); continue; }
+  }
   // 다른 처리기가 먼저 잡았으면 건너뜀
   const took = await db.runTransaction(async (tx) => {
     const cur = await tx.get(ref);
