@@ -136,6 +136,19 @@ read_with: "docs/설계서.md (v1.5), docs/test-log.md"
 - `firestore.rules`는 에뮬레이터 시험 11개가 모두 통과했다(`rules-test.yml`). **콘솔에 규칙을 붙여 넣는 일은 사용자가 한다**(서비스 계정 키 없음).
 - 사이트: `site/fb-entry.js`를 esbuild로 묶어 `lib/fb.js`를 만들고, Firestore 오프라인 캐시를 쓴다. 작업 공간에서는 Firebase에 접속할 수 없으므로 로그인 실사용 시험은 사용자 기기에서만 가능하다.
 
+**사진 올리기·처리기·찬양팀 링크·수정 요청 (2026-12-01 오전):**
+- 사이트에서 사진을 긴 쪽 3000px 이하 JPEG로 줄이거나 PDF 그대로 받아, `jobs/{id}`(kind=read)와 `jobs/{id}/parts/{000..}`(0.9MB 조각, Bytes)로 올린다.
+- 처리기 `tools/worker.mjs`: `.github/workflows/worker.yml`이 5분마다 실행하고, 대기열 확인(--check) 후 작업이 있을 때만 homr를 설치해 처리한다. 순서는 바로 세우기 → homr → RapidOCR → Gemini(`src/read/hybrid.js`) → 같은 키 조옮김 검산 → `songs` 저장(source=photo, suspects=의심 마디 번호) → 조각 삭제.
+  - 사진 읽기는 정식 모델만 쓰고, 수정 요청은 lite도 허용한다. AI 한도 소진이나 붐빔이면 작업을 실패로 두지 않고 queued로 돌려 다음 실행에서 다시 시도한다(최대 30회).
+  - 30분 넘게 working인 작업은 다시 queued로 돌린다.
+  - 공개 저장소라 로그에 가사·코드·AI 응답을 남기지 않는다(aiLog 필터, 오류는 앞부분만).
+- 수정 요청: 사이트에서 마디를 누르고 말로 요청하면 `jobs`(kind=fix, measure, request)가 생긴다. 처리기가 `fixPrompt`로 그 마디만 고치고, 박자가 바뀌었는데 요청에 박자 언급이 없으면 거부한다. 고치기 전 xml은 history에 남기고, 찬양팀 링크도 다시 옮긴다.
+- 되돌리기는 사이트가 직접 한다(history 추가 + 곡 xml 교체 + 링크 갱신).
+- 찬양팀 링크: `shares/{무작위 id}`(그 키로 옮긴 xml). 누구나 get만 가능하고, 주소는 `#/t/<id>`이다.
+- 전체 시험 `worker-e2e.yml`(Firestore 에뮬레이터): 01 기울임 사진 → 119초, 틀린 곳 0개, 의심 7·8마디. 수정 요청(2마디 첫 코드 Em) 성공, 기록 1개, 링크 갱신 확인.
+- 사용자가 할 일: `FIREBASE_SA` 비밀값(서비스 계정 키) 등록, 새 `firestore.rules` 게시(규칙 시험 16개 통과).
+- 2026-12-01 08시경 GitHub Pages 배포가 GitHub 쪽 오류("Fetching artifact metadata failed")로 연속 실패해서 나중에 다시 배포한다.
+
 ## 7. 바로 다음 할 일 (순서대로)
 
 1. **B계단 남은 7장(03 그림자, 04·05 전부)을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행한다. 한도는 모델마다 하루 20회이고, 24시간 단위로 풀리는 것으로 보인다. 정식 모델로 읽은 B 8장은 0·0·0·0·9·0·3·4개다.
