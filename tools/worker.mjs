@@ -83,13 +83,16 @@ for (const snap of jobs) {
     log(`작업 ${ref.id} 완료 (${Math.round((Date.now() - t0) / 1000)}초)`);
   } catch (e) {
     const attempts = (job.attempts || 0) + 1;
+    // Gemini 한도 소진·붐빔·응답 없음은 사진 탓이 아님 → 기다렸다 다시
+    if (/한도|Gemini|답하는|모델/.test(String(e.message)) && !e.userMessage) e.busy = true;
     if (e.busy && attempts < MAX_ATTEMPTS) {
       await ref.update({ status: 'queued', message: '구글 AI가 붐비거나 오늘 쓸 수 있는 양을 다 써서 기다리는 중입니다. 자동으로 다시 시도합니다.' });
       log(`작업 ${ref.id}: AI 사용 불가 — 다음 실행에 다시 시도`);
       break; // AI가 안 되면 남은 작업도 기다림
     }
     await ref.update({ status: 'failed', message: e.userMessage || '처리하지 못했습니다. "다시 시도"를 누르거나, 더 밝고 반듯한 사진으로 다시 올려 주세요.', finishedAt: FieldValue.serverTimestamp() });
-    log(`작업 ${ref.id} 실패: ${e.code || e.name || ''} ${String(e.message).slice(0, 120).replace(/[가-힣]/g, '·')}`);
+    // 공개 로그: 우리 코드의 오류 문구만 그대로, AI 응답·가사가 섞일 수 있는 부분은 가림
+    log(`작업 ${ref.id} 실패: ${e.code || e.name || ''} ${String(e.message).split(/[:"]/)[0].slice(0, 80)}`);
   }
 }
 
