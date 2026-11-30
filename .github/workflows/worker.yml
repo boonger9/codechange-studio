@@ -27,7 +27,9 @@ jobs:
       - if: steps.check.outputs.need_read == 'true'
         id: homr-cache
         uses: actions/cache@v4
-        with: { path: /tmp/v-homr, key: homr-venv-v1-${{ runner.os }} }
+        with:
+          path: /tmp/v-homr
+          key: homr-venv-v1-${{ runner.os }}
       - if: steps.check.outputs.need_read == 'true'
         name: 악보 인식 프로그램 준비
         run: |

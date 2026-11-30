@@ -20,7 +20,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - id: homr-cache
         uses: actions/cache@v4
-        with: { path: /tmp/v-homr, key: homr-venv-v1-${{ runner.os }} }
+        with:
+          path: /tmp/v-homr
+          key: homr-venv-v1-${{ runner.os }}
       - name: 악보 인식 프로그램 준비
         run: |
           sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || true
