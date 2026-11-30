@@ -129,6 +129,13 @@ read_with: "docs/설계서.md (v1.5), docs/test-log.md"
 - 아직: 사진·PDF 읽기 연결(서버 필요), 로그인·공유(Firebase), 수정 요청.
 - 작업 공간에서는 github.io에 접속할 수 없다 → 로컬 `python3 -m http.server -d _site` + Playwright(google-chrome)로 시험한다.
 
+**로그인·공유 (2026-12-01):**
+- Firebase 프로젝트는 Gemini 키와 같은 GCP 프로젝트 `gen-lang-client-0398558715`(이름 codechange-studio, Spark 무료)이다. 계정의 프로젝트 한도 때문에 이렇게 정했다.
+- 설정 상태: 구글 로그인 사용, 승인된 도메인 `boonger9.github.io`, Firestore Standard (default). 브라우저 키는 Firebase API 25개로 제한, Gemini 키는 Gemini API로만 제한(확인함).
+- 관리자는 `boonger235@gmail.com`(규칙에 고정)이고, 초청 명단은 `access/members.emails`다. 곡은 `songs/{id}`(MusicXML 포함, 0.9MB 미만), 고친 기록은 `songs/{id}/history`.
+- `firestore.rules`는 에뮬레이터 시험 11개가 모두 통과했다(`rules-test.yml`). **콘솔에 규칙을 붙여 넣는 일은 사용자가 한다**(서비스 계정 키 없음).
+- 사이트: `site/fb-entry.js`를 esbuild로 묶어 `lib/fb.js`를 만들고, Firestore 오프라인 캐시를 쓴다. 작업 공간에서는 Firebase에 접속할 수 없으므로 로그인 실사용 시험은 사용자 기기에서만 가능하다.
+
 ## 7. 바로 다음 할 일 (순서대로)
 
 1. **B계단 남은 7장(03 그림자, 04·05 전부)을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행한다. 한도는 모델마다 하루 20회이고, 24시간 단위로 풀리는 것으로 보인다. 정식 모델로 읽은 B 8장은 0·0·0·0·9·0·3·4개다.
