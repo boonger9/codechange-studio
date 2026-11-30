@@ -12,6 +12,7 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import sharp from 'sharp';
 import { ensureXml, parseMusicXml, transposeXml } from '../src/core/index.js';
 import { tonicOf } from '../src/core/pitch.js';
+import { compareScores } from '../src/core/score.js';
 import { GeminiClient } from '../src/read/gemini.js';
 import { estimateSkew } from '../src/read/imageprep.js';
 import { aiReadPage, combinePage, joinPages } from '../src/read/hybrid.js';
@@ -164,11 +165,20 @@ async function doRead(ref, job) {
     if (!t.ok) throw Object.assign(new Error('검산 실패'), { userMessage: '읽은 악보를 검산하지 못했습니다. 다시 시도해 주세요.' });
 
     const suspects = [...new Set(all.suspects.map((s) => s.index + 1))].sort((a, b) => a - b).slice(0, 200);
+    // 시험곡(직접 만든 곡, 저작권 없음)이면 정답과 채점해서 기록 (C계단 실제 사진 시험)
+    let graded = '';
+    const tm = /시험곡\s*([1-5])/.exec(job.title || '');
+    if (tm && fs.existsSync(`tests/fixtures/answer_0${tm[1]}.musicxml`)) {
+      const g = compareScores(parseMusicXml(fs.readFileSync(`tests/fixtures/answer_0${tm[1]}.musicxml`, 'utf8')), doc);
+      graded = ` (시험 채점: 틀린 곳 ${g.total}개)`;
+      log(`시험곡 ${tm[1]} 채점: 틀린 곳 ${g.total}개 ${JSON.stringify(g.count)}`);
+      for (const d of g.details.slice(0, 15)) log(`  [${d.cat}] ${d.where}: 정답 ${d.expected} / 결과 ${d.actual}`);
+    }
     const songRef = await db.collection('songs').add({
       title: finalTitle, tonic, mode, xml, source: 'photo', suspects, jobId: ref.id,
       createdBy: job.createdBy, createdAt: FieldValue.serverTimestamp(),
     });
-    await ref.update({ status: 'done', songId: songRef.id, message: suspects.length ? `다 읽었습니다. 확인이 필요해 보이는 마디 ${suspects.length}곳에 점을 표시했습니다.` : '다 읽었습니다.', finishedAt: FieldValue.serverTimestamp() });
+    await ref.update({ status: 'done', songId: songRef.id, message: (suspects.length ? `다 읽었습니다. 확인이 필요해 보이는 마디 ${suspects.length}곳에 점을 표시했습니다.` : '다 읽었습니다.') + graded, finishedAt: FieldValue.serverTimestamp() });
     // 올린 사진 조각은 지움 (저장 공간 절약)
     const batch = db.batch();
     parts.docs.forEach((d) => batch.delete(d.ref));
