@@ -4,11 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ensureXml, parseMusicXml } from '../src/core/index.js';
 import { tonicOf } from '../src/core/pitch.js';
+import { build } from 'esbuild';
 
 const out = process.argv[2] || '_site';
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync('site', out, { recursive: true });
 fs.cpSync('src/core', path.join(out, 'lib/core'), { recursive: true });
+fs.rmSync(path.join(out, 'fb-entry.js'));
+await build({ entryPoints: ['site/fb-entry.js'], bundle: true, format: 'esm', minify: true, outfile: path.join(out, 'lib/fb.js'), logLevel: 'warning' });
 fs.mkdirSync(path.join(out, 'lib/verovio'), { recursive: true });
 for (const f of ['verovio.mjs', 'verovio-module.mjs']) fs.copyFileSync(`node_modules/verovio/dist/${f}`, path.join(out, 'lib/verovio', f));
 fs.mkdirSync(path.join(out, 'lib/fonts'), { recursive: true });

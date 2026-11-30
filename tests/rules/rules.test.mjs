@@ -1,4 +1,4 @@
-// 데이터베이스 보안 규칙 시험 (Firestore 에뮬레이터 필요: npx firebase emulators:exec --only firestore "node --test tests/rules/")
+// 데이터베이스 보안 규칙 시험 (Firestore 에뮬레이터 필요: npx firebase emulators:exec --only firestore "node --test tests/rules/rules.test.mjs")
 import { test, before, after, beforeEach } from 'node:test';
 import fs from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';

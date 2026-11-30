@@ -12,17 +12,50 @@
 <header class="top">
   <a href="#/" class="brand">찬양 스튜디오</a>
   <span class="tag">시험판</span>
+  <span class="spacer"></span>
+  <span id="me" class="me" hidden><span id="me-email"></span> <button id="btn-logout" class="link">로그아웃</button></span>
 </header>
 
 <main id="app">
   <!-- 첫 화면: 곡 목록 -->
   <section id="view-home" class="view">
-    <button class="big primary" data-go="#/upload">＋ 새 악보 올리기</button>
-    <h2>내 곡</h2>
-    <ul id="my-songs" class="songs"></ul>
-    <p id="my-empty" class="muted">아직 올린 곡이 없습니다.</p>
-    <h2>시험곡 <small class="muted">(바로 키 바꾸기를 해 볼 수 있어요)</small></h2>
+    <!-- 로그인 전 -->
+    <div id="login-box" class="card" hidden>
+      <h1>찬양 스튜디오</h1>
+      <p>초청받은 분만 쓸 수 있습니다. 구글 계정으로 로그인해 주세요.</p>
+      <button id="btn-login" class="big primary">구글 계정으로 로그인</button>
+      <p id="login-msg" class="muted small"></p>
+    </div>
+    <!-- 초청 안 된 계정 -->
+    <div id="denied-box" class="card" hidden>
+      <h1>아직 초청되지 않은 계정입니다</h1>
+      <p>목사님께 아래 메일 주소를 알려 주시면 초청해 드립니다.</p>
+      <p class="mail" id="denied-email"></p>
+      <button id="btn-switch" class="big">다른 구글 계정으로 로그인</button>
+    </div>
+    <!-- 초청된 사람 -->
+    <div id="member-box" hidden>
+      <button class="big primary" data-go="#/upload">＋ 새 악보 올리기</button>
+      <h2>곡 목록 <small class="muted" id="song-count"></small></h2>
+      <ul id="my-songs" class="songs"></ul>
+      <p id="my-empty" class="muted" hidden>아직 올린 곡이 없습니다.</p>
+      <p id="admin-links" hidden><a href="#/invite" class="back">👥 초청 관리</a></p>
+    </div>
+    <h2>시험곡 <small class="muted">(누구나 바로 키 바꾸기를 해 볼 수 있어요)</small></h2>
     <ul id="sample-songs" class="songs"></ul>
+  </section>
+
+  <!-- 초청 관리 (관리자) -->
+  <section id="view-invite" class="view" hidden>
+    <a href="#/" class="back">← 목록</a>
+    <h1>초청 관리</h1>
+    <p class="muted">여기 적힌 구글 메일 주소로 로그인한 사람만 곡을 보고 올릴 수 있습니다.</p>
+    <div class="row">
+      <input id="inv-email" type="email" placeholder="예: leader@gmail.com" autocomplete="off">
+      <button id="btn-inv-add" class="primary">초청</button>
+    </div>
+    <ul id="inv-list" class="songs"></ul>
+    <div id="inv-msg" class="msg" hidden></div>
   </section>
 
   <!-- 올리기 -->
