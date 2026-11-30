@@ -131,7 +131,7 @@ read_with: "docs/설계서.md (v1.5), docs/test-log.md"
 
 ## 7. 바로 다음 할 일 (순서대로)
 
-1. **B계단 남은 11장을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행(lite 캐시만 다시 읽음). 무료 한도는 **모델마다 하루 20회**, 한국 오후 5시에 다시 채워진다. 정식 모델로 읽은 6장(A 5장 제외)은 이미 0개.
+1. **B계단 남은 7장(03 그림자, 04·05 전부)을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행한다. 한도는 모델마다 하루 20회이고, 24시간 단위로 풀리는 것으로 보인다. 정식 모델로 읽은 B 8장은 0·0·0·0·9·0·3·4개다.
 2. **가사 다시 읽기 + 다수결** 시험: A계단을 새로 호출(`lyricsReads` 생성)해서 남은 AI 오독 3개가 줄어드는지 본다. (현재 A 캐시에는 `lyricsReads`가 없다.)
 3. **AI 호출 줄이기 설계**: 하루 20회/모델이면 A4 한 장(8~12회)은 모델당 하루 2곡 정도. 쪽 전체를 한 번에 읽기, 가사 다시 읽기는 의심 줄만 등을 시험한다.
 4. A·A-2·B 모두 0개가 되면 사용자에게 **C계단**을 쉬운 말로 요청한다. `tests/sheets/C/print_5songs_A4.pdf`를 인쇄해서 폰으로 찍어 올리는 것이다(`tests/sheets/C_photos/`, 파일 이름에 `answer_0X` 포함).
