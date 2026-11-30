@@ -48,13 +48,17 @@ if (CHECK) {
 }
 
 await ensureXml();
-let client = null;
-async function ai() {
-  if (client && client.model) return client;
+// 사진 읽기는 시험을 통과한 정식 모델만, 수정 요청(한 마디 고치기)은 가벼운 모델도 허용
+const clients = {};
+async function ai(kind = 'read') {
+  const lite = kind === 'fix' || process.env.WORKER_ALLOW_LITE === '1';
+  const key = lite ? 'lite' : 'full';
+  if (clients[key] && clients[key].model) return clients[key];
   if (!process.env.GEMINI_API_KEY) throw Object.assign(new Error('AI 열쇠 없음'), { busy: true });
-  client = new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, log: aiLog, allowLite: process.env.WORKER_ALLOW_LITE === '1' });
-  try { await client.warmup(); } catch { client = null; throw Object.assign(new Error("busy"), { busy: true }); }
-  return client;
+  const c = new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, log: aiLog, allowLite: lite });
+  try { await c.warmup(); } catch { throw Object.assign(new Error('busy'), { busy: true }); }
+  clients[key] = c;
+  return c;
 }
 
 const jobs = [...queued, ...stale].slice(0, 6);
@@ -88,7 +92,7 @@ for (const snap of jobs) {
     if (e.busy && attempts < MAX_ATTEMPTS) {
       await ref.update({ status: 'queued', message: '구글 AI가 붐비거나 오늘 쓸 수 있는 양을 다 써서 기다리는 중입니다. 자동으로 다시 시도합니다.' });
       log(`작업 ${ref.id}: AI 사용 불가 — 다음 실행에 다시 시도`);
-      break; // AI가 안 되면 남은 작업도 기다림
+      if (job.kind === 'read') break; // 정식 모델이 안 되면 남은 읽기도 기다림
     }
     await ref.update({ status: 'failed', message: e.userMessage || '처리하지 못했습니다. "다시 시도"를 누르거나, 더 밝고 반듯한 사진으로 다시 올려 주세요.', finishedAt: FieldValue.serverTimestamp() });
     // 공개 로그: 우리 코드의 오류 문구만 그대로, AI 응답·가사가 섞일 수 있는 부분은 가림
@@ -183,7 +187,7 @@ async function doFix(ref, job) {
   const i = (job.measure | 0) - 1;
   if (i < 0 || i >= sheet.measures.length) throw Object.assign(new Error('bad measure'), { userMessage: '마디 번호가 맞지 않습니다.' });
   const strip = (m) => (m ? { ...m, items: m.items } : null);
-  const c = await ai();
+  const c = await ai('fix');
   const r = await c.json(fixPrompt({ measureJson: strip(sheet.measures[i]), before: strip(sheet.measures[i - 1]), after: strip(sheet.measures[i + 1]), request: job.request || '', keySignature: sheet.keySignature, time: sheet.time }));
   if (!r || !r.measure || !Array.isArray(r.measure.items)) throw Object.assign(new Error('bad fix'), { userMessage: '요청을 이해하지 못했습니다. 조금 더 구체적으로 적어 주세요. (예: "셋째 박 코드는 D입니다")' });
   const fixed = sanitizeSheet({ ...sheet, measures: [r.measure] }).sheet.measures[0];
