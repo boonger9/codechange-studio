@@ -33,7 +33,7 @@ service cloud.firestore {
     // 곡: 초청된 사람끼리 모두 공유
     match /songs/{songId} {
       function validSong(d) {
-        return d.keys().hasOnly(['title', 'tonic', 'mode', 'xml', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy', 'source'])
+        return d.keys().hasOnly(['title', 'tonic', 'mode', 'xml', 'createdBy', 'createdAt', 'updatedAt', 'updatedBy', 'source', 'suspects', 'jobId'])
           && d.title is string && d.title.size() <= 200
           && d.tonic is string && d.tonic.size() <= 3
           && d.mode in ['major', 'minor']
@@ -52,6 +52,48 @@ service cloud.firestore {
         allow create: if isMember() && request.resource.data.by == email();
         allow update, delete: if false;
       }
+    }
+
+    // 처리 대기열: 사진 읽기(read)·수정 요청(fix). 처리기는 관리 권한으로 접근(규칙 밖)
+    match /jobs/{jobId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.createdBy == email()
+        && request.resource.data.status == 'queued'
+        && request.resource.data.kind in ['read', 'fix']
+        && request.resource.data.keys().hasOnly(['kind', 'status', 'createdBy', 'createdAt', 'title', 'mime', 'parts', 'songId', 'measure', 'request', 'message'])
+        && (!('parts' in request.resource.data) || (request.resource.data.parts is int && request.resource.data.parts <= 20))
+        && (!('request' in request.resource.data) || (request.resource.data.request is string && request.resource.data.request.size() <= 1000));
+      // 실패한 작업 다시 시도: 상태만 queued로
+      allow update: if isMember() && resource.data.status == 'failed'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'message'])
+        && request.resource.data.status == 'queued';
+      allow delete: if isAdmin() || (isMember() && resource.data.createdBy == email());
+
+      // 올린 사진 조각 (각 0.9MB 이하): 올린 사람만 추가, 아무도 읽지 않음(처리기만)
+      match /parts/{partId} {
+        allow read: if false;
+        allow create: if isMember()
+          && get(/databases/$(database)/documents/jobs/$(jobId)).data.createdBy == email()
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() < 950000;
+        allow update, delete: if false;
+      }
+    }
+
+    // 찬양팀 링크: 링크(무작위 주소)를 아는 사람은 누구나 그 한 곡만 봄. 목록 보기는 초청된 사람만
+    match /shares/{shareId} {
+      function validShare(d) {
+        return d.keys().hasOnly(['songId', 'title', 'tonic', 'mode', 'dir', 'xml', 'createdBy', 'createdAt', 'updatedAt'])
+          && d.title is string && d.title.size() <= 200
+          && d.xml is string && d.xml.size() < 900000;
+      }
+      allow get: if true;
+      allow list: if isMember();
+      allow create: if isMember() && validShare(request.resource.data) && request.resource.data.createdBy == email();
+      allow update: if isMember() && validShare(request.resource.data) && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isAdmin() || (isMember() && resource.data.createdBy == email());
     }
 
     // 그 밖의 모든 곳은 막음

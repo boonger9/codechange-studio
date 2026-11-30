@@ -95,3 +95,52 @@ test('고친 기록: 추가만 되고 고치거나 지울 수 없음', async () 
 test('다른 곳은 모두 막힘', async () => {
   await assertFails(setDoc(doc(as(ADMIN), 'other/x'), { a: 1 }));
 });
+
+const job = (by, extra = {}) => ({ kind: 'read', status: 'queued', createdBy: by, createdAt: 1, title: '새 곡', mime: 'image/jpeg', parts: 1, ...extra });
+
+test('사진 올리기: 초청된 사람만 작업·조각 추가, 조각은 아무도 못 읽음', async () => {
+  const { Bytes } = await import('firebase/firestore');
+  const db = as(MEMBER);
+  await assertSucceeds(setDoc(doc(db, 'jobs/j1'), job(MEMBER)));
+  await assertSucceeds(setDoc(doc(db, 'jobs/j1/parts/000'), { data: Bytes.fromUint8Array(new Uint8Array(1000)) }));
+  await assertFails(getDoc(doc(db, 'jobs/j1/parts/000')));
+  await assertFails(setDoc(doc(as(STRANGER), 'jobs/j2'), job(STRANGER)));
+  await assertFails(setDoc(doc(db, 'jobs/j3'), job(MEMBER, { status: 'done' })));
+  await assertFails(setDoc(doc(db, 'jobs/j4'), job(ADMIN)));
+  await assertSucceeds(getDoc(doc(db, 'jobs/j1')));
+});
+
+test('사진 조각: 남의 작업에 추가 불가, 너무 큰 조각 불가', async () => {
+  const { Bytes } = await import('firebase/firestore');
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'jobs/a1'), job(ADMIN)); });
+  const db = as(MEMBER);
+  await assertFails(setDoc(doc(db, 'jobs/a1/parts/000'), { data: Bytes.fromUint8Array(new Uint8Array(10)) }));
+  await setDoc(doc(db, 'jobs/m1'), job(MEMBER));
+  await assertFails(setDoc(doc(db, 'jobs/m1/parts/000'), { data: Bytes.fromUint8Array(new Uint8Array(960000)) }));
+});
+
+test('작업: 실패한 것만 다시 대기로 돌릴 수 있음, 완료 상태로 바꾸기 불가', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'jobs/f1'), job(MEMBER, { status: 'failed', message: '실패' }));
+    await setDoc(doc(ctx.firestore(), 'jobs/w1'), job(MEMBER, { status: 'working' }));
+  });
+  const db = as(MEMBER);
+  await assertSucceeds(updateDoc(doc(db, 'jobs/f1'), { status: 'queued', message: '' }));
+  await assertFails(updateDoc(doc(db, 'jobs/w1'), { status: 'done' }));
+});
+
+test('찬양팀 링크: 로그인 없이 그 한 곡은 보지만 목록은 못 봄, 만들기는 초청된 사람만', async () => {
+  const share = (by) => ({ songId: 's1', title: '시험곡', tonic: 'A', mode: 'major', dir: 'nearest', xml: '<x/>', createdBy: by, createdAt: 1 });
+  await assertSucceeds(setDoc(doc(as(MEMBER), 'shares/t1'), share(MEMBER)));
+  const anon = env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDoc(doc(anon, 'shares/t1')));
+  await assertFails(getDocs(collection(anon, 'shares')));
+  await assertFails(setDoc(doc(anon, 'shares/t2'), share(MEMBER)));
+  await assertFails(setDoc(doc(as(STRANGER), 'shares/t3'), share(STRANGER)));
+  await assertSucceeds(getDocs(collection(as(MEMBER), 'shares')));
+});
+
+test('사진으로 만든 곡(의심 마디·작업 번호 포함)도 고칠 수 있음', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'songs/p1'), song(MEMBER, { source: 'photo', suspects: [3, 7], jobId: 'j1' })); });
+  await assertSucceeds(updateDoc(doc(as(MEMBER), 'songs/p1'), { xml: '<y/>', updatedBy: MEMBER }));
+});
