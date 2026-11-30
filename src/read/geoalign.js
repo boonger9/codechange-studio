@@ -74,6 +74,35 @@ function alignDP(A, B, cost, skipA, skipB) {
  * @param {object} [ai] AI 시트 (가사·코드 글자 교정용, 선택)
  * @returns {{sheet, report}}
  */
+// 한글 글자 비슷한 정도 (초성·중성·종성 중 다른 개수) → 0(같음)~0.7
+function hangulCost(a, b) {
+  if (a === b) return 0;
+  const j = (ch) => { const c = (ch || '').charCodeAt(0) - 0xac00; return c >= 0 && c < 11172 ? [Math.floor(c / 588), Math.floor((c % 588) / 28), c % 28] : null; };
+  const x = j(a), y = j(b);
+  if (!x || !y) return 0.7;
+  return 0.7 * ((x[0] !== y[0]) + (x[1] !== y[1]) + (x[2] !== y[2])) / 3;
+}
+
+// AI가 읽은 이 줄의 음표들 (붙임줄 뒤 음표 제외, 바로 앞 코드 기억)
+function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
+  if (!ai) return [];
+  let ms;
+  const maxSys = Math.max(-1, ...ai.measures.map((m) => (m._sys === undefined ? -1 : m._sys)));
+  if (maxSys + 1 === nSys) ms = ai.measures.filter((m) => m._sys === si);
+  else if (ai._pairs) ms = ai._pairs.filter(([oi]) => omrMeasures.includes(oi)).map(([, a]) => ai.measures[a]);
+  else return [];
+  const out = [];
+  let tieOpen = false, chord = null;
+  for (const m of ms) for (const it of m.items || []) {
+    if (it.chord !== undefined) { chord = it.chord; continue; }
+    if (it.pos === undefined) { tieOpen = false; continue; }
+    if (!tieOpen) out.push({ ...it, _chord: chord });
+    chord = null;
+    tieOpen = !!it.tie && it.tie !== 'stop';
+  }
+  return out;
+}
+
 export function geoAttach(omr, pos, ocr, ai = null) {
   const sheet = structuredClone(omr);
   const report = { systems: 0, lyricChars: 0, lyricPlaced: 0, chordTokens: 0, chordPlaced: 0, textFixes: [], problems: [] };
@@ -204,15 +233,52 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   report.lyricCharsBySys = bySys.map((x) => x.length);
   bySys.forEach((cs, si) => {
     if (!cs.length) {
-      // 글자 인식이 이 줄 가사를 못 찾음 → AI 가사를 순서대로 (음표 수가 같을 때만)
-      const aiMeas0 = ai && ai._pairs ? ai._pairs.filter(([oi]) => systems[si].measures.includes(oi)).map(([, a]) => ai.measures[a]) : [];
+      // 글자 인식이 이 줄 가사를 못 찾음(흐린 사진 등) → AI가 읽은 음표와 homr 음표를 박자·음높이로 짝지어 AI 가사를 옮김
       const slots0 = slotsBySys[si];
+      const aiSys = aiNotesOfSystem(ai, si, systems.length, systems[si].measures);
+      if (!aiSys.length || !slots0.length) { report.problems.push(`${si + 1}번째 줄: 가사 위치 정보 없음`); return; }
+      const stepIdx = (pp) => { const m = /^([A-G])(?:#|b|##|bb)?(-?\d)$/.exec(pp || ''); return m ? 'CDEFGAB'.indexOf(m[1]) + 7 * +m[2] : null; };
+      const pairs0 = alignDP(aiSys, slots0, (a, e) => {
+        const d1 = stepIdx(a.pos), d2 = stepIdx(e.it.pos);
+        const dp = d1 === null || d2 === null ? 0.5 : Math.min(1, Math.abs(d1 - d2) * 0.25);
+        return (a.dur === e.it.dur ? 0 : 0.5) + dp;
+      }, () => 0.8, () => 0.8);
+      const matched = pairs0.filter(([a, e]) => a && e);
+      const lyricSlotOfAi = new Map(); // AI 음표 번호 → 1절 가사를 놓은 homr 음표
+      // 멜리스마(가사 없는 음표)는 보통 마디 첫 음이 아니라 뒤쪽 음
+      const firstInMeasure = (j) => j === 0 || slots0[j].mi !== slots0[j - 1].mi;
       for (let vi = 0; vi < 8; vi++) {
-        const syl = aiMeas0.flatMap((m) => (m.items || []).filter((it) => it.pos !== undefined).map((it) => ((it.lyrics || [])[vi] || '').trim())).filter(Boolean);
-        if (!syl.length) break;
-        if (syl.length === slots0.length) { slots0.forEach((sl, k) => { sl.it.lyrics[vi] = syl[k]; report.lyricPlaced++; }); }
-        else report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식 없음, AI 가사 ${syl.length}글자/음표 ${slots0.length}개라 비움`);
+        const a1 = aiSys.map((a) => ((a.lyrics || [])[vi] || '').trim());
+        if (!a1.some(Boolean)) break;
+        // 음표별 AI 글자 (짝 없는 음표는 undefined, 멜리스마는 '')
+        const slotAi = slots0.map(() => undefined);
+        for (const [a, e] of matched) slotAi[slots0.indexOf(e)] = a1[aiSys.indexOf(a)];
+        const second = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ((ai.lyricsReads[si] || [])[vi] || []).map((x) => String(x).trim()).filter(Boolean) : [];
+        if (second.length) {
+          // 두 읽기 합치기: 글자가 다르면 확대 읽기, 한쪽만 읽은 글자는 살림 (확대 읽기가 글자를 빠뜨리는 경우가 있음)
+          const firstSeq = a1.map((t, ni) => ({ t, ni })).filter((x) => x.t);
+          const un = alignDP(firstSeq, second.map((t) => ({ t })), (x, y) => hangulCost(x.t, y.t), () => 0.8, () => 0.8);
+          const merged = un.map(([x, y]) => (y ? y.t : x.t));
+          const mergedNi = un.map(([x]) => (x ? x.ni : -1)); // 합친 글자 → AI 음표 번호
+          for (const [x, y] of un) if (x && y && x.t !== y.t) report.textFixes.push(`가사 확대 읽기 "${x.t}"→"${y.t}" (${si + 1}번째 줄)`);
+          second.length = 0; second.push(...merged);
+          // 가사만 확대해 다시 읽은 글자 순서(흐린 그림에서 더 정확)를 음표에 배치: AI가 같은 글자를 붙인 음표, AI가 비운 음표(멜리스마)를 참고
+          const T = slots0.map((e, j) => ({ e, j }));
+          const dp = alignDP(second.map((t, k) => ({ t, k })), T, (x, y) => (slotAi[y.j] === x.t ? 0 : slotAi[y.j] === undefined ? 0.4 : slotAi[y.j] === '' ? 0.9 : 0.4),
+            () => 5, (y) => (slotAi[y.j] === '' ? 0.2 : 0.8 + (firstInMeasure(y.j) ? 0.3 : 0)));
+          for (const [x, y] of dp) if (x && y) {
+            y.e.it.lyrics[vi] = x.t; report.lyricPlaced++;
+            if (vi === 0 && mergedNi[x.k] >= 0) lyricSlotOfAi.set(mergedNi[x.k], y.e);
+          }
+          continue;
+        }
+        for (const [a, e] of matched) { const t = a1[aiSys.indexOf(a)]; if (t) { e.it.lyrics[vi] = t; report.lyricPlaced++; } }
       }
+      // 코드: AI 코드가 붙은 음표 → 짝지은 homr 음표 (위치 인식이 없는 줄)
+      // 1절 가사로 이어진 음표가 있으면 그것을, 없으면 박자·음높이 짝을 씀
+      const noteSlot = new Map(matched.map(([a, e]) => [aiSys.indexOf(a), e]));
+      aiSys.forEach((a, ni) => { if (!a._chord) return; const e = lyricSlotOfAi.get(ni) || noteSlot.get(ni); if (e) e.chordFromAi = a._chord; });
+      report.problems.push(`${si + 1}번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (${matched.length}/${slots0.length})`);
       return;
     }
     // 절 나누기: 세로 위치로 묶음
@@ -373,6 +439,25 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       if (!inserts.has(e.it)) inserts.set(e.it, []);
       inserts.get(e.it).push(name);
       report.chordPlaced++;
+    }
+  });
+  // 가사 위치 인식이 없는 줄: AI 음표 짝짓기로 붙인 코드로 채움
+  //  - 코드 글자 인식도 없으면 전부, 있으면 인식이 놓친 이름(개수 부족분)만
+  chordsBySys.forEach((toks, si) => {
+    const evs = systems[si].events;
+    const have = new Map();
+    for (const e of evs) for (const c of inserts.get(e.it) || []) have.set(c, (have.get(c) || 0) + 1);
+    const want = new Map();
+    for (const e of evs) if (e.chordFromAi) want.set(e.chordFromAi, (want.get(e.chordFromAi) || 0) + 1);
+    for (const e of evs) if (e.chordFromAi) {
+      const n = e.chordFromAi;
+      if (inserts.has(e.it) && inserts.get(e.it).length) continue;
+      if ((have.get(n) || 0) >= (want.get(n) || 0)) continue;
+      if (!inserts.has(e.it)) inserts.set(e.it, []);
+      inserts.get(e.it).push(n);
+      have.set(n, (have.get(n) || 0) + 1);
+      report.chordPlaced++;
+      if (toks.length) report.textFixes.push(`코드 인식이 놓친 ${n}를 AI 위치로 채움 (${si + 1}번째 줄)`);
     }
   });
   for (const m of sheet.measures) {
