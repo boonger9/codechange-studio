@@ -1,0 +1,105 @@
+[
+ {
+  "sheet": "answer_01_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 16,
+  "homrAlone": 40,
+  "seqOnly": 3,
+  "geoOcrOnly": 9,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 26,
+   "lyricPlaced": 24,
+   "chordTokens": 12,
+   "chordPlaced": 12,
+   "textFixes": [
+    "코드 \"DF*\"→\"D/F#\"",
+    "코드 \"A.m7\"→\"Am7\"",
+    "1마디 코드 보완: G"
+   ],
+   "problems": [
+    "2번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (5/5)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    19,
+    0
+   ]
+  },
+  "errors": 3,
+  "byCategory": {
+   "음높이": 2,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "4마디",
+    "expected": "(없음)",
+    "actual": "4:bar-light-light"
+   },
+   {
+    "cat": "음높이",
+    "where": "2마디",
+    "expected": "E5 1박",
+    "actual": "D5 1박"
+   },
+   {
+    "cat": "음높이",
+    "where": "2마디",
+    "expected": "D5 2박",
+    "actual": "B4 2박"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 1,
+    "why": "음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (3개→3개)",
+    "replaced": true
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (1개→1개)",
+    "replaced": true
+   }
+  ],
+  "notes": [],
+  "calls": 15,
+  "seconds": 1058
+ },
+ {
+  "sheet": "answer_02_photo.jpg",
+  "failed": "오늘의 무료 사용량을 다 썼습니다 (하루 한도).",
+  "calls": 9,
+  "seconds": 231
+ },
+ {
+  "sheet": "answer_03_photo.jpg",
+  "failed": "오늘의 무료 사용량을 다 썼습니다 (하루 한도).",
+  "calls": 3,
+  "seconds": 27
+ },
+ {
+  "sheet": "answer_04_photo.jpg",
+  "failed": "오늘의 무료 사용량을 다 썼습니다 (하루 한도).",
+  "calls": 3,
+  "seconds": 28
+ },
+ {
+  "sheet": "answer_05_photo.jpg",
+  "failed": "오늘의 무료 사용량을 다 썼습니다 (하루 한도).",
+  "calls": 1,
+  "seconds": 5
+ }
+]
