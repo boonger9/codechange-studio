@@ -1,0 +1,11 @@
+# 처리기 깨우기 주소 시험: Apps Script를 부르면 처리기(worker.yml)가 실행되는지
+name: 깨우기 시험
+on: workflow_dispatch
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          URL=$(grep -oE "https://script.google.com/macros/s/[A-Za-z0-9_-]+/exec" site/firebase-config.js)
+          curl -s -L -m 60 "$URL"; echo

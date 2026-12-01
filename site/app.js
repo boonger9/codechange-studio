@@ -4,7 +4,7 @@
 // 곧 연결할 것: 사진·PDF 악보 읽기, 찬양팀 링크, 수정 요청
 import { transposeXml, ensureXml, parseMusicXml } from './lib/core/index.js';
 import { tonicOf } from './lib/core/pitch.js';
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, WORKER_KICK_URL } from './firebase-config.js';
 import * as fb from './lib/fb.js';
 
 const $ = (s) => document.querySelector(s);
@@ -67,6 +67,9 @@ async function renderA4(xml, el) {
   el.innerHTML = '';
   for (let i = 1; i <= tk.getPageCount(); i++) { const d = document.createElement('div'); d.className = 'a4'; d.innerHTML = tk.renderToSVG(i); el.appendChild(d); }
 }
+
+// 처리기 깨우기 (실패해도 30분마다 저절로 돎)
+function kickWorker() { try { fetch(WORKER_KICK_URL, { method: 'GET', mode: 'no-cors' }).catch(() => {}); } catch { /* 무시 */ } }
 
 // ---------- 공통 ----------
 const busy = (on, text = '악보를 그리는 중…') => { $('#busy').hidden = !on; $('#busy-text').textContent = text; };
@@ -176,14 +179,14 @@ function drawJobs() {
     l.className = `job ${j.status}`;
     const t = document.createElement('div'); t.textContent = `${j.title || '제목 없는 악보'} — ${JOB_ST[j.status] || j.status}`;
     const st = document.createElement('div'); st.className = 'st';
-    st.textContent = j.message || (j.status === 'queued' ? '곧 읽기 시작합니다. (5분 안에 시작, 읽는 데 3~10분)' : '');
+    st.textContent = j.message || (j.status === 'queued' ? '곧 읽기 시작합니다. (1~2분 안에 시작, 읽는 데 3~10분)' : '');
     l.append(t, st);
     const mine = j.createdBy === state.user.email.toLowerCase();
     if (j.status === 'failed' || mine || state.admin) {
       const box = document.createElement('div'); box.className = 'actions';
       if (j.status === 'failed') {
         const r = document.createElement('button'); r.textContent = '다시 시도';
-        r.onclick = () => fb.updateDoc(fb.doc(db, 'jobs', j.id), { status: 'queued', message: '다시 기다리는 중입니다.' }).catch((e) => alert(friendly(e)));
+        r.onclick = () => fb.updateDoc(fb.doc(db, 'jobs', j.id), { status: 'queued', message: '다시 기다리는 중입니다.' }).then(kickWorker).catch((e) => alert(friendly(e)));
         box.appendChild(r);
       }
       if ((mine || state.admin) && j.status !== 'working') {
@@ -328,6 +331,7 @@ $('#btn-fix-send').onclick = async () => {
   try {
     const ref = fb.doc(fb.collection(db, 'jobs'));
     await fb.setDoc(ref, { kind: 'fix', status: 'queued', createdBy: state.user.email.toLowerCase(), createdAt: fb.serverTimestamp(), songId: current.songId, measure: fixMeasure, request: text.slice(0, 1000) });
+    kickWorker();
     $('#fix-box').hidden = true;
     msg($('#song-msg'), `${fixMeasure}번째 마디 수정 요청을 보냈습니다. 5~10분 안에 고쳐지고 화면이 저절로 바뀝니다.`);
     if (unsubFix) unsubFix();
@@ -526,6 +530,7 @@ async function uploadForReading(file, title) {
   for (let i = 0; i < n; i++) {
     await fb.setDoc(fb.doc(db, 'jobs', ref.id, 'parts', String(i).padStart(3, '0')), { data: fb.Bytes.fromUint8Array(bytes.subarray(i * PART, (i + 1) * PART)) });
   }
+  kickWorker();
 }
 
 // ---------- 올리기 ----------

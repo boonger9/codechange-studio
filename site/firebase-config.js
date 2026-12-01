@@ -8,3 +8,6 @@ export const firebaseConfig = {
   messagingSenderId: '634177609612',
   appId: '1:634177609612:web:6bb64390330c3b7bebc0a9',
 };
+
+// 처리기 깨우기 주소 (목사님 구글 계정의 Apps Script: tools/apps-script/kick.gs). 비밀 아님 — 부르면 처리기가 한 번 돌 뿐
+export const WORKER_KICK_URL = 'https://script.google.com/macros/s/AKfycbwwwSSPHTGMRGG7_JKwLt6Mp9--WaUXsaXCDjGLV5chm4nWtU17cs_z2yJ0arnMEIOn/exec';
