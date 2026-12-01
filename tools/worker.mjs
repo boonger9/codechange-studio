@@ -14,7 +14,7 @@ import { ensureXml, parseMusicXml, transposeXml } from '../src/core/index.js';
 import { tonicOf } from '../src/core/pitch.js';
 import { compareScores } from '../src/core/score.js';
 import { GeminiClient } from '../src/read/gemini.js';
-import { estimateSkew } from '../src/read/imageprep.js';
+import { preparePhoto } from '../src/read/imageprep.js';
 import { aiReadPage, combinePage, joinPages } from '../src/read/hybrid.js';
 import { sheetToMusicXml, musicXmlToSheet, sanitizeSheet, durTicks } from '../src/read/sheetjson.js';
 import { fixPrompt } from '../src/read/prompts.js';
@@ -117,7 +117,7 @@ async function doRead(ref, job) {
       pageFiles = fs.readdirSync(dir).filter((f) => /^raw.*\.png$/.test(f)).sort().map((f) => path.join(dir, f));
     } else {
       const f = path.join(dir, 'raw-1.png');
-      await sharp(buf).rotate().flatten({ background: '#ffffff' }).resize({ width: 2600, height: 3600, fit: 'inside', withoutEnlargement: true }).png().toFile(f);
+      fs.writeFileSync(f, buf);
       pageFiles = [f];
     }
     if (!pageFiles.length) throw Object.assign(new Error('no pages'), { userMessage: '악보 그림을 찾지 못했습니다.' });
@@ -126,12 +126,8 @@ async function doRead(ref, job) {
     // 2) 바로 세우기 → homr(음표) → 글자 위치
     const pages = [];
     for (let i = 0; i < pageFiles.length; i++) {
-      const raw = fs.readFileSync(pageFiles[i]);
-      let img = raw;
-      try {
-        const a = await estimateSkew(raw);
-        if (Math.abs(a) >= 0.25) img = await sharp(raw).rotate(a, { background: '#ffffff' }).png().toBuffer();
-      } catch { /* 기울기 못 재면 그대로 */ }
+      // 실제 폰 사진 시험으로 정한 다듬기: 크게 줄이지 않고, 기울기 보정, 조명 고르게
+      const { png: img } = await preparePhoto(fs.readFileSync(pageFiles[i]));
       const pf = path.join(dir, `page${i + 1}.png`);
       fs.writeFileSync(pf, img);
       const h = spawnSync(HOMR, [pf], { timeout: 20 * 60 * 1000, encoding: 'utf8' });

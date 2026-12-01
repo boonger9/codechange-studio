@@ -119,3 +119,21 @@ export async function splitSystems(buf, { angle = null } = {}) {
   }
   return { angle: a, page: straight, systems: crops, staffSpace: staves.length ? (staves[0].space * scale) : null };
 }
+
+/**
+ * 악보 인식(homr)·글자 인식에 넘길 사진 다듬기 (실제 폰 사진 시험으로 정함, 2026-12-01)
+ * 방향 바로잡기 → 회색 → 크게 줄이지 않기(긴 쪽 최대 width) → 기울기 보정 → 조명 고르게(원본 ÷ 흐린 배경)
+ * 대비를 억지로 늘리거나 흐리게 하면(모니터 촬영의 물결무늬 대책) 오히려 나빠졌다.
+ */
+export async function preparePhoto(buf, { width = 3400 } = {}) {
+  const g = await sharp(buf).rotate().flatten({ background: '#ffffff' }).greyscale()
+    .resize({ width, height: Math.round(width * 1.42), fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' }).png().toBuffer();
+  let angle = 0;
+  try { angle = await estimateSkew(g); } catch { angle = 0; }
+  const { data, info } = await sharp(g).rotate(angle, { background: '#ffffff' }).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height;
+  const bg = await sharp(data, { raw: { width: W, height: H, channels: 1 } }).blur(Math.max(8, W / 40)).raw().toBuffer();
+  const out = Buffer.alloc(data.length);
+  for (let i = 0; i < data.length; i++) out[i] = Math.min(255, Math.round((data[i] * 255) / Math.max(1, bg[i])));
+  return { png: await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer(), angle, width: W, height: H };
+}
