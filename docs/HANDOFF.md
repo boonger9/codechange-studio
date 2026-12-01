@@ -149,6 +149,13 @@ read_with: "docs/설계서.md (v1.5), docs/test-log.md"
 - 사용자가 할 일: `FIREBASE_SA` 비밀값(서비스 계정 키) 등록, 새 `firestore.rules` 게시(규칙 시험 16개 통과).
 - 2026-12-01 08시경 GitHub Pages 배포가 GitHub 쪽 오류("Fetching artifact metadata failed")로 연속 실패해서 나중에 다시 배포한다.
 
+**실제 사진·처리기 깨우기 (2026-12-01 저녁):**
+- 실제 폰 사진(모니터 촬영) 시험곡 1을 처음 읽었을 때는 46개가 틀렸다. `preparePhoto`(3400px, 조명만 고르게)로 바꾼 뒤 **3개**가 되었다(test-log C계단). 사진 5장은 `tests/sheets/C_photos/`에 있다.
+- GitHub 일정 실행(schedule)이 전혀 돌지 않는다 → 목사님 구글 계정의 Apps Script 웹 앱(`tools/apps-script/kick.gs`, GH_TOKEN 스크립트 속성 = fine-grained PAT, Actions RW, 저장소 1개, 만료 없음)으로 대신했다.
+  - 사이트가 사진 올리기·수정 요청·다시 시도 때 `WORKER_KICK_URL`(site/firebase-config.js)을 부른다. 시험해 보니 9초 만에 worker.yml이 실행됐다.
+  - 30분마다 실행하는 트리거는 사용자에게 추가를 안내했지만 확인하지 못했다(worker.yml 실행 기록으로 확인할 것).
+- 12/1 오후 6시쯤 모든 정식 flash 모델이 하루 한도 소진 → C 사진 2~5와 B 남은 7장은 12/2 17:20에 시험한다(예약 작업 있음).
+
 ## 7. 바로 다음 할 일 (순서대로)
 
 1. **B계단 남은 7장(03 그림자, 04·05 전부)을 정식 모델로 다시 읽기**: `hybrid.yml`을 `sheets=tests/sheets/B, use_cache=yes, no_lite=yes`로 실행한다. 한도는 모델마다 하루 20회이고, 24시간 단위로 풀리는 것으로 보인다. 정식 모델로 읽은 B 8장은 0·0·0·0·9·0·3·4개다.
