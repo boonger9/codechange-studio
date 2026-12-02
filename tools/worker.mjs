@@ -23,7 +23,7 @@ const CHECK = process.argv.includes('--check');
 const HOMR = process.env.HOMR_BIN || '/tmp/v-homr/bin/homr';
 const PY = process.env.HOMR_PY || '/tmp/v-homr/bin/python';
 const MAX_PAGES = 4;
-const MAX_ATTEMPTS = 30; // 붐빔 때문에 다시 기다린 횟수 상한 (5분 간격 → 약 2.5시간)
+const MAX_ATTEMPTS = 120; // 붐빔·한도 때문에 다시 기다린 횟수 상한 (30분 간격 깨우기 → 약 2~3일)
 const log = (s) => console.log(`[처리기] ${s}`);
 // Gemini 쪽 기록 중 모델 선택·교체·한도 정보만 남김 (읽은 내용이 섞일 수 있는 줄은 버림)
 const aiLog = (s) => { if (/^(모델 |  \(한도 정보\)|  AI \d+회째)/.test(s)) console.log(`[AI] ${s.trim()}`); };
