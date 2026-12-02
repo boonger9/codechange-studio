@@ -15,6 +15,7 @@ export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => 
   for (const png of sp.systems) {
     const r = await client.json(systemPrompt(), [{ mime: 'image/png', base64: png.toString('base64') }]);
     if (!aiSheet.keySignature && r.keySignature) aiSheet.keySignature = r.keySignature;
+    if (r.keySignature) (aiSheet.keyVotes = aiSheet.keyVotes || []).push(r.keySignature);
     if (!aiSheet.time && r.time) aiSheet.time = r.time;
     if (!aiSheet.title && r.title) aiSheet.title = String(r.title).slice(0, 200);
     const ms = r.measures || [];

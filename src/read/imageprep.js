@@ -125,8 +125,65 @@ export async function splitSystems(buf, { angle = null } = {}) {
  * 방향 바로잡기 → 회색 → 크게 줄이지 않기(긴 쪽 최대 width) → 기울기 보정 → 조명 고르게(원본 ÷ 흐린 배경)
  * 대비를 억지로 늘리거나 흐리게 하면(모니터 촬영의 물결무늬 대책) 오히려 나빠졌다.
  */
+// 이 방향에서 찾은 오선(5줄 묶음) 개수 — 기울기를 먼저 바로잡고 셈
+async function staffCount(buf) {
+  let a = 0;
+  try { a = await estimateSkew(buf); } catch { a = 0; }
+  const straight = await sharp(buf).rotate(a, { background: '#ffffff' }).png().toBuffer();
+  const img = await gray(straight, WORK_W);
+  const rows = rowDarkness(img);
+  const sorted = Array.from(rows).sort((p, q) => q - p);
+  const peak = sorted[Math.min(sorted.length - 1, Math.floor(img.h * 0.005))];
+  const thr = Math.max(0.03, peak * 0.22);
+  const lines = [];
+  for (let y = 0; y < img.h; y++) if (rows[y] > thr) {
+    const last = lines[lines.length - 1];
+    if (last && y - last.end <= 2) last.end = y; else lines.push({ start: y, end: y });
+  }
+  const c = lines.map((l) => (l.start + l.end) / 2);
+  let n = 0;
+  for (let i = 0; i + 4 < c.length;) {
+    const gaps = c.slice(i + 1, i + 5).map((v, k) => v - c[i + k]);
+    const avg = gaps.reduce((x, y) => x + y, 0) / 4;
+    if (gaps.every((x) => Math.abs(x - avg) < avg * 0.35) && avg > 3) { n++; i += 5; } else i++;
+  }
+  return n;
+}
+// 오선 왼쪽 끝(음자리표·조표)이 오른쪽 끝보다 진한지: 옆으로 찍은 사진의 90°/270° 고르기
+async function leftHeavy(buf) {
+  const img = await gray(buf, 900);
+  const rows = rowDarkness(img);
+  const thr = Math.max(0.03, Array.from(rows).sort((a, b) => b - a)[Math.floor(img.h * 0.005)] * 0.3);
+  let L = 0, R = 0;
+  for (let y = 0; y < img.h; y++) {
+    if (rows[y] <= thr) continue;
+    // 이 줄에서 잉크가 있는 가로 범위
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < img.w; x++) if (img.data[y * img.w + x] < 128) { if (x0 < 0) x0 = x; x1 = x; }
+    if (x1 - x0 < img.w * 0.3) continue;
+    const band = Math.floor((x1 - x0) * 0.08);
+    for (let dy = -12; dy <= 12; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= img.h) continue;
+      for (let x = x0; x < x0 + band; x++) if (img.data[yy * img.w + x] < 128) L++;
+      for (let x = x1 - band; x <= x1; x++) if (img.data[yy * img.w + x] < 128) R++;
+    }
+  }
+  return L >= R;
+}
+/** 옆으로·거꾸로 찍은 사진 바로 놓기 (사진 정보의 방향을 먼저 적용한 뒤) */
+export async function uprightPhoto(buf) {
+  const base = await sharp(buf).rotate().flatten({ background: '#ffffff' }).greyscale().png().toBuffer();
+  const side = await sharp(base).rotate(90).png().toBuffer();
+  const [s0, s90] = await Promise.all([staffCount(base), staffCount(side)]);
+  if (s90 <= s0) return { buf: base, turned: 0 };
+  const other = await sharp(base).rotate(270).png().toBuffer();
+  return (await leftHeavy(side)) ? { buf: side, turned: 90 } : { buf: other, turned: 270 };
+}
+
 export async function preparePhoto(buf, { width = 3400 } = {}) {
-  const g = await sharp(buf).rotate().flatten({ background: '#ffffff' }).greyscale()
+  const up = await uprightPhoto(buf);
+  const g = await sharp(up.buf).greyscale()
     .resize({ width, height: Math.round(width * 1.42), fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' }).png().toBuffer();
   let angle = 0;
   try { angle = await estimateSkew(g); } catch { angle = 0; }
@@ -135,5 +192,5 @@ export async function preparePhoto(buf, { width = 3400 } = {}) {
   const bg = await sharp(data, { raw: { width: W, height: H, channels: 1 } }).blur(Math.max(8, W / 40)).raw().toBuffer();
   const out = Buffer.alloc(data.length);
   for (let i = 0; i < data.length; i++) out[i] = Math.min(255, Math.round((data[i] * 255) / Math.max(1, bg[i])));
-  return { png: await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer(), angle, width: W, height: H };
+  return { png: await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer(), angle, turned: up.turned, width: W, height: H };
 }

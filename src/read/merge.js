@@ -79,8 +79,24 @@ export function mergeSheets(omr, ai) {
   out.title = ai.title || '';
   // 조표·박자표: 음표 프로그램 기준, AI와 다르면 기록
   const ks = (x) => (x ? `${x.sharps || 0}/${x.flats || 0}` : '?');
-  if (ai.keySignature && ks(ai.keySignature) !== ks(omr.keySignature)) notes.push(`조표 불일치 (음표 프로그램 ${ks(omr.keySignature)}, AI ${ks(ai.keySignature)})`);
-  if (ai.time && ai.time !== omr.time) notes.push(`박자표 불일치 (음표 프로그램 ${omr.time}, AI ${ai.time})`);
+  // 실제 책 악보 사진에서 homr가 조표(샵 4개)를 통째로 놓치는 일이 있었다(2026-12-02).
+  // AI가 여러 줄에서 같은 조표를 읽었으면 AI 쪽을 따른다 (음표는 '오선 위치'로 저장돼 있어 조표만 바꾸면 음높이가 맞춰짐)
+  const votes = (ai.keyVotes || (ai.keySignature ? [ai.keySignature] : [])).map(ks);
+  const top = votes.length ? votes.sort((a, b) => votes.filter((v) => v === b).length - votes.filter((v) => v === a).length)[0] : null;
+  const agree = top ? votes.filter((v) => v === top).length : 0;
+  if (top && top !== ks(omr.keySignature)) {
+    if (agree >= Math.max(1, Math.ceil(votes.length * 0.6))) {
+      const [sh, fl] = top.split('/').map(Number);
+      out.keySignature = { sharps: sh, flats: fl };
+      notes.push(`조표 AI 기준으로 바꿈 (음표 프로그램 ${ks(omr.keySignature)} → AI ${top}, ${agree}/${votes.length}줄 일치)`);
+    } else notes.push(`조표 불일치 (음표 프로그램 ${ks(omr.keySignature)}, AI ${votes.join(',')})`);
+  }
+  // 박자표: 길이가 같은 표기(2/2 ↔ 4/4)는 AI가 본 표기로
+  if (ai.time && ai.time !== omr.time) {
+    const len = (t) => { const [b, u] = String(t).split('/').map(Number); return (b * 4) / u; };
+    if (len(ai.time) === len(omr.time)) { out.time = ai.time; notes.push(`박자표 표기 AI 기준 (${omr.time} → ${ai.time})`); }
+    else notes.push(`박자표 불일치 (음표 프로그램 ${omr.time}, AI ${ai.time})`);
+  }
   if ((ai.measures || []).length !== out.measures.length) notes.push(`마디 수 불일치 (음표 프로그램 ${out.measures.length}, AI ${(ai.measures || []).length}) — 정렬해서 합침`);
 
   const pairs = alignMeasures(out.measures, ai.measures || []);
