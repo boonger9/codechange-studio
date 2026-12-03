@@ -1,0 +1,33 @@
+{
+ "title": "",
+ "keySignature": null,
+ "time": null,
+ "measures": [],
+ "model": "gemini-3.6-flash",
+ "systems": 1,
+ "lyricsReads": [
+  [
+   [
+    "는",
+    "노",
+    "래",
+    "우",
+    "리",
+    "모",
+    "두",
+    "함",
+    "께",
+    "손",
+    "을",
+    "들",
+    "어",
+    "주",
+    "를",
+    "경",
+    "배",
+    "해"
+   ]
+  ]
+ ],
+ "lyricsModel": "gemini-3.6-flash"
+}
