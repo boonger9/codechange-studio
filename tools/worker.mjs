@@ -143,7 +143,7 @@ async function doRead(ref, job) {
     const combined = [];
     let title = '';
     for (const p of pages) {
-      const aiSheet = await aiReadPage(p.img, c, { lyrics: true, log: () => {} });
+      const aiSheet = await aiReadPage(p.img, c, { lyrics: true, log: () => {}, homrXml: p.homrXml });
       if (!title && aiSheet.title) title = aiSheet.title;
       combined.push(combinePage({ homrXml: p.homrXml, aiSheet, ocr: p.ocr }));
     }

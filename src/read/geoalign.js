@@ -232,7 +232,8 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   }
   report.lyricCharsBySys = bySys.map((x) => x.length);
   bySys.forEach((cs, si) => {
-    if (!cs.length) {
+    // 글자 위치를 거의 못 찾은 줄(흐리거나 화면을 찍은 사진)도 AI 음표 짝짓기로
+    if (cs.length < Math.max(1, slotsBySys[si].length * 0.4)) {
       // 글자 인식이 이 줄 가사를 못 찾음(흐린 사진 등) → AI가 읽은 음표와 homr 음표를 박자·음높이로 짝지어 AI 가사를 옮김
       const slots0 = slotsBySys[si];
       const aiSys = aiNotesOfSystem(ai, si, systems.length, systems[si].measures);

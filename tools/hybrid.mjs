@@ -6,7 +6,8 @@ import { ensureXml, parseMusicXml } from '../src/core/index.js';
 import { compareScores } from '../src/core/score.js';
 import { GeminiClient } from '../src/read/gemini.js';
 import { musicXmlToSheet, sheetToMusicXml, sanitizeSheet } from '../src/read/sheetjson.js';
-import { aiReadPage, addLyricsReads, combinePage } from '../src/read/hybrid.js';
+import { aiReadPage, addLyricsReads, combinePage, pageSystems } from '../src/read/hybrid.js';
+import { preparePhoto } from '../src/read/imageprep.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => (v.startsWith('--') ? [...a, [v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]] : a), []));
 const sheetsDir = args.sheets || 'tests/sheets/A';
@@ -34,14 +35,20 @@ for (const s of sheets) {
     if (args['use-cache'] && fs.existsSync(cacheFile)) aiSheet = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
     // 가벼운(lite) 모델로 읽은 캐시는 정식 모델만 쓰는 시험에서 다시 읽는다
     if (aiSheet && args['no-lite'] && client && /lite/.test(aiSheet.model || '')) aiSheet = null;
+    // 처리기와 똑같이: 다듬은 그림 + homr 위치로 줄 나누기
+    const homrFile0 = fs.readdirSync(homrDir).find((f) => f.startsWith(stem) && /\.(musicxml|xml)$/.test(f));
+    const homrXml0 = homrFile0 ? fs.readFileSync(path.join(homrDir, homrFile0), 'utf8') : null;
+    let prepared = null;
+    const prep = async () => (prepared ||= (await preparePhoto(fs.readFileSync(path.join(sheetsDir, s)))).png);
     if (!aiSheet) {
       if (!client) throw new Error('GEMINI_API_KEY 없음');
-      aiSheet = await aiReadPage(fs.readFileSync(path.join(sheetsDir, s)), client, { lyrics: false, log });
+      aiSheet = await aiReadPage(await prep(), client, { lyrics: false, log, homrXml: homrXml0 });
       fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
     }
     // 가사만 2배 확대해 한 번 더 읽기 (다수결용) — 캐시에 없으면 이번에 읽어 저장
     if (!aiSheet.lyricsReads && client && !args['no-lyrics']) {
-      await addLyricsReads(fs.readFileSync(path.join(sheetsDir, s)), aiSheet, client, { log });
+      const img = await prep();
+      await addLyricsReads(img, aiSheet, client, { log, systems: (await pageSystems(img, homrXml0)).systems });
       if (aiSheet.lyricsReads) fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
     }
     row.model = aiSheet.model;

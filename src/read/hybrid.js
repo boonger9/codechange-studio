@@ -8,9 +8,65 @@ import { mergeSheets } from './merge.js';
 import { homrPositions, geoAttach, markSystemEnds, reconcileChords } from './geoalign.js';
 import { parseMusicXml } from '../core/index.js';
 
+// homr가 찾은 음표 위치로 줄(시스템)의 위·아래 범위 정하기 — 사진에서 오선 찾기가 실패할 때 더 믿을 만함
+// 줄 사이 빈칸은 위 줄의 가사(여러 절)와 아래 줄의 코드가 나눠 쓰므로 70% 지점에서 자름
+export function systemBoxesFromHomr(homrXml, imgHeight) {
+  const pos = homrPositions(homrXml).filter((p) => p.x !== null && p.y !== null);
+  const sys = [];
+  let prevX = -Infinity;
+  for (const p of pos) {
+    if (!sys.length || p.x < prevX - 300) sys.push({ y0: p.y, y1: p.y, n: 0 });
+    const s = sys[sys.length - 1];
+    s.y0 = Math.min(s.y0, p.y); s.y1 = Math.max(s.y1, p.y); s.n++;
+    prevX = p.x;
+  }
+  // 같은 줄 안에서 위치가 뒤로 튄 경우(겹치는 세로 범위)는 한 줄로 합침
+  const merged = [];
+  for (const s of sys) {
+    const last = merged[merged.length - 1];
+    const h = Math.max(30, s.y1 - s.y0, last ? last.y1 - last.y0 : 0);
+    if (last && s.y0 < last.y1 + h * 0.25 && s.y1 > last.y0 - h * 0.25) { last.y0 = Math.min(last.y0, s.y0); last.y1 = Math.max(last.y1, s.y1); last.n += s.n; }
+    else merged.push({ ...s });
+  }
+  const good = merged.filter((s) => s.n >= 3);
+  if (!good.length) return [];
+  const gaps = good.slice(1).map((s, i) => s.y0 - good[i].y1).filter((g) => g > 0);
+  const gap = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : (good[0].y1 - good[0].y0 + 1) * 2;
+  return good.map((s, i) => {
+    const top = i === 0 ? s.y0 - Math.max(80, gap * 0.45) : good[i - 1].y1 + (s.y0 - good[i - 1].y1) * 0.7;
+    const bottom = i === good.length - 1 ? s.y1 + Math.max(120, gap * 0.8) : s.y1 + (good[i + 1].y0 - s.y1) * 0.7;
+    return { top: Math.max(0, Math.round(top)), bottom: Math.min(imgHeight, Math.round(bottom)) };
+  });
+}
+
+async function cropSystems(imageBuf, boxes) {
+  const meta = await sharp(imageBuf).metadata();
+  const out = [];
+  for (const b of boxes) {
+    const h = Math.min(meta.height, b.bottom) - b.top;
+    if (h < 20) continue;
+    out.push(await sharp(imageBuf).extract({ left: 0, top: b.top, width: meta.width, height: h }).png().toBuffer());
+  }
+  return out;
+}
+
 // AI가 줄(시스템)별로 읽기 + 가사만 2배 확대해 한 번 더 읽기
-export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => {} } = {}) {
+// homrXml을 주면 homr 음표 위치로 줄을 자르고(오선 찾기가 덜 찾았을 때), 아니면 오선 찾기로 자름
+export async function pageSystems(imageBuf, homrXml = null, log = () => {}) {
   const sp = await splitSystems(imageBuf);
+  if (homrXml) {
+    const meta = await sharp(imageBuf).metadata();
+    const boxes = systemBoxesFromHomr(homrXml, meta.height);
+    if (boxes.length > sp.systems.length) {
+      log(`줄 나누기: 오선 찾기 ${sp.systems.length}줄 → homr 위치 ${boxes.length}줄`);
+      sp.systems = await cropSystems(imageBuf, boxes);
+    }
+  }
+  return sp;
+}
+
+export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => {}, homrXml = null } = {}) {
+  const sp = await pageSystems(imageBuf, homrXml, log);
   const aiSheet = { title: '', keySignature: null, time: null, measures: [], model: null, systems: 0 };
   for (const png of sp.systems) {
     const r = await client.json(systemPrompt(), [{ mime: 'image/png', base64: png.toString('base64') }]);
