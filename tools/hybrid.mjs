@@ -23,8 +23,9 @@ const cats = ['음높이', '길이', '쉼표', '붙임줄', '가사', '코드', 
 const rows = [];
 for (const s of sheets) {
   const stem = s.replace(/\.[^.]+$/, '');
-  const id = s.match(/answer_\d\d/)[0];
-  const answer = parseMusicXml(fs.readFileSync(`tests/fixtures/${id}.musicxml`, 'utf8'));
+  // 정답이 없는 실제 악보(D계단)는 채점 없이 결과 악보만 저장 → 원본 사진과 눈으로 대조
+  const idm = s.match(/answer_\d\d/);
+  const answer = idm ? parseMusicXml(fs.readFileSync(`tests/fixtures/${idm[0]}.musicxml`, 'utf8')) : null;
   const row = { sheet: s };
   const t0 = Date.now();
   const calls0 = client ? client.calls : 0;
@@ -59,7 +60,7 @@ for (const s of sheets) {
     const ocrFile = args.ocr && args.ocr !== true ? path.join(args.ocr, stem + '.ocr.json') : null;
     const ocr = ocrFile && fs.existsSync(ocrFile) ? JSON.parse(fs.readFileSync(ocrFile, 'utf8')) : null;
     const c = combinePage({ homrXml, aiSheet, ocr });
-    const score = (sh) => compareScores(answer, parseMusicXml(sheetToMusicXml(sh).xml)).total;
+    const score = (sh) => (answer ? compareScores(answer, parseMusicXml(sheetToMusicXml(sh).xml)).total : null);
     row.aiAlone = score({ ...c.aiSheet, keySignature: c.aiSheet.keySignature || { sharps: 0, flats: 0 }, time: c.aiSheet.time || '4/4' });
     row.homrAlone = score(musicXmlToSheet(parseMusicXml(homrXml)));
     row.seqOnly = score(c.seqSheet);
@@ -70,8 +71,10 @@ for (const s of sheets) {
     const { xml } = sheetToMusicXml(finalSheet);
     fs.mkdirSync('results/hybrid-xml', { recursive: true });
     fs.writeFileSync(`results/hybrid-xml/${stem}.musicxml`, xml);
-    const g = compareScores(answer, parseMusicXml(xml));
-    Object.assign(row, { errors: g.total, byCategory: g.count, details: g.details.slice(0, 20), suspects: m.suspects, notes: m.notes });
+    if (answer) {
+      const g = compareScores(answer, parseMusicXml(xml));
+      Object.assign(row, { errors: g.total, byCategory: g.count, details: g.details.slice(0, 20), suspects: m.suspects, notes: m.notes });
+    } else Object.assign(row, { errors: '정답 없음', suspects: m.suspects, notes: m.notes });
   } catch (e) { row.failed = e.message; }
   row.calls = (client ? client.calls : 0) - calls0;
   row.seconds = Math.round((Date.now() - t0) / 1000);
@@ -83,7 +86,7 @@ for (const s of sheets) {
 let md = `# 합치기 시험 — ${sheetsDir} — ${new Date().toISOString()}\n\n- 모델: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].join(', ') || '(캐시/없음)'}\n- AI 호출: ${client ? client.calls : 0}회\n\n`;
 md += `| 시험지 | 최종 틀린 곳 | 순서 기반 | 위치(글자인식만) | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 7)}\n`;
 for (const r of rows) md += `| ${r.sheet} | ${r.failed ? '실패' : r.errors} | ${r.seqOnly ?? '-'} | ${r.geoOcrOnly ?? '-'} | ${r.aiAlone ?? '-'} | ${r.homrAlone ?? '-'} | ${cats.map((k) => (r.byCategory ? r.byCategory[k] : '-')).join(' | ')} | ${r.suspects ? r.suspects.length : '-'} |\n`;
-md += `\n**합계: 합치기 ${rows.reduce((a, r) => a + (r.errors || 0), 0)}개 / AI 혼자 ${rows.reduce((a, r) => a + (r.aiAlone || 0), 0)}개 / homr 혼자 ${rows.reduce((a, r) => a + (r.homrAlone || 0), 0)}개 (실패 ${rows.filter((r) => r.failed).length})**\n\n## 틀린 곳\n`;
+md += `\n**합계: 합치기 ${rows.reduce((a, r) => a + (Number.isFinite(r.errors) ? r.errors : 0), 0)}개 / AI 혼자 ${rows.reduce((a, r) => a + (r.aiAlone || 0), 0)}개 / homr 혼자 ${rows.reduce((a, r) => a + (r.homrAlone || 0), 0)}개 (실패 ${rows.filter((r) => r.failed).length})**\n\n## 틀린 곳\n`;
 for (const r of rows) {
   if (r.failed) { md += `- ${r.sheet}: 실패 — ${r.failed}\n`; continue; }
   for (const d of r.details || []) md += `- ${r.sheet} [${d.cat}] ${d.where}: 정답 \`${d.expected}\` / 결과 \`${d.actual}\`\n`;

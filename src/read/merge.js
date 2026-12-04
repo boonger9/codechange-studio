@@ -72,6 +72,46 @@ function alignMeasures(A, B) {
  * @param {object} ai   AI 줄별 읽기 결과를 이은 시트 {keySignature,time,measures}
  * @returns {{sheet, suspects: Array<{index, why}>, notes: string[]}}
  */
+const STEPS = 'CDEFGAB';
+const stepIdx = (pos) => { const m = /^([A-G])(-?\d)$/.exec(pos || ''); return m ? STEPS.indexOf(m[1]) + 7 * +m[2] : null; };
+const fromIdx = (k) => STEPS[((k % 7) + 7) % 7] + Math.floor(k / 7);
+
+/**
+ * 오선 위치 어긋남 바로잡기: 음표 프로그램이 장식 음자리표 등으로 오선을 잘못 잡으면
+ * 한 줄의 모든 음이 같은 칸 수만큼 밀린다(실제 책 사진에서 3도 낮게, 2026-12-04).
+ * 짝지은 마디에서 음표 수가 같은 것끼리 AI와 칸 차이를 모아, 대부분 같은 차이면 그 줄 전체를 옮긴다.
+ */
+function correctStaffOffset(out, ai, pairs, notes) {
+  const sysOf = [];
+  let k = 0;
+  out.measures.forEach((m, i) => { sysOf[i] = k; if (m._sysEnd) k++; });
+  const diffs = new Map(); // 줄 → 칸 차이들
+  for (const [oi, a] of pairs) {
+    const on = out.measures[oi].items.filter(isNote), an = ((ai.measures[a] || {}).items || []).filter(isNote);
+    if (!on.length || on.length !== an.length) continue;
+    on.forEach((n, j) => {
+      const d1 = stepIdx(n.pos), d2 = stepIdx(an[j].pos);
+      if (d1 === null || d2 === null) return;
+      if (!diffs.has(sysOf[oi])) diffs.set(sysOf[oi], []);
+      diffs.get(sysOf[oi]).push(d2 - d1);
+    });
+  }
+  const all = [...diffs.values()].flat();
+  const mode = (arr) => { const c = new Map(); for (const v of arr) c.set(v, (c.get(v) || 0) + 1); return [...c.entries()].sort((x, y) => y[1] - x[1])[0] || [0, 0]; };
+  for (const [sys, arr] of diffs) {
+    let [shift, cnt] = mode(arr);
+    // 이 줄 표본이 적으면 곡 전체 경향을 씀
+    if (arr.length < 6) { const [gs, gc] = mode(all); if (gc >= 8 && gc >= all.length * 0.6) { shift = gs; cnt = arr.filter((v) => v === gs).length; } else continue; }
+    else if (cnt < arr.length * 0.6) continue;
+    if (!shift || Math.abs(shift) > 8) continue;
+    out.measures.forEach((m, i) => {
+      if (sysOf[i] !== sys) return;
+      for (const it of m.items) if (isNote(it)) { const d = stepIdx(it.pos); if (d !== null) it.pos = fromIdx(d + shift); }
+    });
+    notes.push(`${sys + 1}번째 줄 음 위치를 ${shift > 0 ? '+' : ''}${shift}칸 바로잡음 (AI와 ${cnt}/${arr.length}음 일치하는 차이)`);
+  }
+}
+
 export function mergeSheets(omr, ai) {
   const suspects = [];
   const notes = [];
@@ -99,7 +139,15 @@ export function mergeSheets(omr, ai) {
   }
   if ((ai.measures || []).length !== out.measures.length) notes.push(`마디 수 불일치 (음표 프로그램 ${out.measures.length}, AI ${(ai.measures || []).length}) — 정렬해서 합침`);
 
+  // 맨 앞의 '쉼표만 있는 마디'를 AI가 안 읽었으면 음표 프로그램의 착각(장식 음자리표 등) → 지움
+  const allRest = (m) => m && m.items.length && m.items.every((it) => it.rest !== undefined || it.chord !== undefined);
+  const firstAi = (ai.measures || [])[0];
+  if (out.measures.length > 1 && allRest(out.measures[0]) && firstAi && (firstAi.items || []).some(isNote)) {
+    out.measures.shift();
+    notes.push('맨 앞 쉼표 마디를 지움 (AI 읽기에 없음)');
+  }
   const pairs = alignMeasures(out.measures, ai.measures || []);
+  correctStaffOffset(out, ai, pairs, notes);
   const matched = new Set(pairs.map(([o]) => o));
   out.measures.forEach((_, i) => { if (!matched.has(i)) suspects.push({ index: i, why: 'AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)' }); });
 
