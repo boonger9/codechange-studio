@@ -1,12 +1,15 @@
 // 시험용 정답 MusicXML 5곡 생성기
 // 사용: node tools/build_fixtures.mjs  → tests/fixtures/answer_*.musicxml
 // 토큰 문법: "C4/q", "F#4/8.", "Bb3/h~"(붙임줄 시작), "r/q"(쉼표), "[G/B]"(다음 음에 붙는 코드)
-// 길이: w h q 8 16, 뒤에 '.' = 점음표. divisions=4 (4분음표=4)
+// 길이: w h q 8 16, 뒤에 't' = 셋잇단, '.' = 점음표. divisions=12 (4분음표=12, 셋잇단 대비)
+// 마디 옵션: repeatStart repeatEnd ending endingStop segno fine ds dc double(겹세로줄) final(끝세로줄) text
+// 가사 '_' = 이 음에는 그 절 가사 없음
 import fs from 'node:fs';
 import path from 'node:path';
 
-const DIV = 4;
-const DUR = { w: 16, h: 8, q: 4, '8': 2, '16': 1 };
+import { parseChordSymbol } from '../src/core/chord.js';
+const DIV = 12;
+const DUR = { w: 48, h: 24, q: 12, '8': 6, '16': 3 };
 const TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th' };
 const STEP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B']; // 샵 순서
 
@@ -31,7 +34,14 @@ const KINDS = {
 function parseChord(s) {
   const [main, bass] = s.split('/');
   const m = /^([A-G])(#|b)?(.*)$/.exec(main);
-  if (!m || !(m[3] in KINDS)) throw new Error('코드 해석 실패: ' + s);
+  if (m && !(m[3] in KINDS)) {
+    // 기본 표에 없는 코드(m6, 9, dim7, m7b5, aug7 …)는 본 프로그램의 해석기로
+    const c = parseChordSymbol(s);
+    const r = { root: c.root.step, rootAlter: c.root.alter, kind: c.kind, text: '' };
+    if (c.bass) { r.bass = c.bass.step; r.bassAlter = c.bass.alter; }
+    return r;
+  }
+  if (!m) throw new Error('코드 해석 실패: ' + s);
   const r = { root: m[1], rootAlter: m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0, kind: KINDS[m[3]][0], text: KINDS[m[3]][1] };
   if (bass) {
     const b = /^([A-G])(#|b)?$/.exec(bass);
@@ -77,19 +87,28 @@ export function buildSong(song) {
     const accState = {}; // 이 마디에서 표시된 변화음
     let total = 0;
     let pendingChord = null;
+    let tup = null;
     for (const tok of ms.notes.trim().split(/\s+/)) {
       if (tok.startsWith('[')) { pendingChord = parseChord(tok.slice(1, -1)); continue; }
       if (pendingChord) { out += harmonyXml(pendingChord); pendingChord = null; }
       const tieStart = tok.endsWith('~');
       const t = tieStart ? tok.slice(0, -1) : tok;
       const [p, d] = t.split('/');
-      const dotted = d.endsWith('.');
-      const base = dotted ? d.slice(0, -1) : d;
-      if (!(base in DUR)) throw new Error(`길이 해석 실패: ${tok} (${title} ${num}마디)`);
-      const dur = DUR[base] * (dotted ? 1.5 : 1);
+      const dm = /^(w|h|q|8|16)(t?)(\.?)$/.exec(d || '');
+      if (!dm) throw new Error(`길이 해석 실패: ${tok} (${title} ${num}마디)`);
+      const base = dm[1], trip = !!dm[2], dotted = !!dm[3];
+      const dur = (DUR[base] * (dotted ? 1.5 : 1) * (trip ? 2 : 3)) / 3;
       total += dur;
+      let tupStart = false, tupStop = false;
+      if (trip) {
+        if (!tup) { tup = { sum: 0, unit: DUR[base] }; tupStart = true; }
+        tup.unit = Math.min(tup.unit, DUR[base]); tup.sum += dur;
+        if (tup.sum % (tup.unit * 2) === 0) { tupStop = true; tup = null; }
+      }
+      const tm = trip ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '';
+      const tupX = (tupStart ? '<tuplet type="start" bracket="yes"/>' : '') + (tupStop ? '<tuplet type="stop"/>' : '');
       if (p === 'r') {
-        out += `<note><rest/><duration>${dur}</duration><voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}</note>`;
+        out += `<note><rest/><duration>${dur}</duration><voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}${tm}${tupX ? `<notations>${tupX}</notations>` : ''}</note>`;
         continue;
       }
       const pi = parsePitch(p);
@@ -106,9 +125,9 @@ export function buildSong(song) {
       out += `<duration>${dur}</duration>`;
       if (tieStop) out += `<tie type="stop"/>`;
       if (tieStart) out += `<tie type="start"/>`;
-      out += `<voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}${accXml}<stem>${pi.octave * 7 + 'CDEFGAB'.indexOf(pi.step) >= 34 ? 'down' : 'up'}</stem>`;
-      if (tieStop || tieStart) {
-        out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}</notations>`;
+      out += `<voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}${accXml}${tm}<stem>${pi.octave * 7 + 'CDEFGAB'.indexOf(pi.step) >= 34 ? 'down' : 'up'}</stem>`;
+      if (tieStop || tieStart || tupX) {
+        out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}${tupX}</notations>`;
       }
       if (!tieStop) {
         verseSyl.forEach((syl, vi) => {
@@ -123,11 +142,13 @@ export function buildSong(song) {
     const expect = song.pickup && mi === 0 ? song.pickup * DIV : (mi === measures.length - 1 && song.lastLen ? song.lastLen * DIV : fullLen);
     if (total !== expect) throw new Error(`박자 합계 오류: ${title} ${num}마디 = ${total}, 기대 ${expect}`);
     if (opt.fine) out += `<direction placement="above"><direction-type><words>Fine</words></direction-type><sound fine="yes"/></direction>`;
-    if (opt.ds) out += `<direction placement="above"><direction-type><words>D.S. al Fine</words></direction-type><sound dalsegno="segno"/></direction>`;
+    if (opt.ds) out += `<direction placement="above"><direction-type><words>${opt.ds === true ? 'D.S. al Fine' : esc(opt.ds)}</words></direction-type><sound dalsegno="segno"/></direction>`;
+    if (opt.dc) out += `<direction placement="above"><direction-type><words>${opt.dc === true ? 'D.C.' : esc(opt.dc)}</words></direction-type><sound dacapo="yes"/></direction>`;
+    if (opt.text) out += `<direction placement="above"><direction-type><words>${esc(opt.text)}</words></direction-type></direction>`;
     const isLast = mi === measures.length - 1;
-    if (opt.repeatEnd || opt.endingStop || opt.fine || isLast) {
+    if (opt.repeatEnd || opt.endingStop || opt.fine || opt.double || opt.final || isLast) {
       out += `<barline location="right">`;
-      out += `<bar-style>${opt.repeatEnd || isLast ? 'light-heavy' : opt.fine ? 'light-heavy' : 'regular'}</bar-style>`;
+      out += `<bar-style>${opt.repeatEnd || isLast || opt.final ? 'light-heavy' : opt.fine ? 'light-heavy' : opt.double ? 'light-light' : 'regular'}</bar-style>`;
       if (opt.endingStop) out += `<ending number="${opt.endingStop}" type="${opt.repeatEnd ? 'stop' : 'discontinue'}"/>`;
       if (opt.repeatEnd) out += `<repeat direction="backward"/>`;
       out += `</barline>`;
@@ -146,7 +167,7 @@ export function buildSong(song) {
 `;
 }
 
-const M = (notes, opt) => ({ notes, opt });
+export const M = (notes, opt) => ({ notes, opt });
 
 export const SONGS = [
   {

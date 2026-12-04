@@ -1,5 +1,5 @@
 // 합치기 시험: homr(음표) + AI(가사·코드·글자) → 채점
-// 사용: node tools/hybrid.mjs --sheets tests/sheets/A --homr out/homr [--only 01] [--model 이름] [--use-cache]
+// 사용: node tools/hybrid.mjs --sheets tests/sheets/A --homr out/homr [--only 01] [--model 이름] [--use-cache] [--answers 정답폴더]
 import fs from 'node:fs';
 import path from 'node:path';
 import { ensureXml, parseMusicXml } from '../src/core/index.js';
@@ -25,7 +25,11 @@ for (const s of sheets) {
   const stem = s.replace(/\.[^.]+$/, '');
   // 정답이 없는 실제 악보(D계단)는 채점 없이 결과 악보만 저장 → 원본 사진과 눈으로 대조
   const idm = s.match(/answer_\d\d/);
-  const answer = idm ? parseMusicXml(fs.readFileSync(`tests/fixtures/${idm[0]}.musicxml`, 'utf8')) : null;
+  // --answers 폴더: 시험지 이름이 정답 파일 이름으로 시작하면 그 정답으로 채점 (비공개 저장소용)
+  const ansDir = args.answers && args.answers !== true ? args.answers : null;
+  const ansFile = ansDir && fs.existsSync(ansDir) ? fs.readdirSync(ansDir).filter((f) => f.endsWith('.musicxml')).find((f) => stem.startsWith(f.replace(/\.musicxml$/, ''))) : null;
+  const answer = ansFile ? parseMusicXml(fs.readFileSync(path.join(ansDir, ansFile), 'utf8'))
+    : idm ? parseMusicXml(fs.readFileSync(`tests/fixtures/${idm[0]}.musicxml`, 'utf8')) : null;
   const row = { sheet: s };
   const t0 = Date.now();
   const calls0 = client ? client.calls : 0;
