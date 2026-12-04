@@ -7,16 +7,33 @@ const isChord = (x) => { try { parseChordSymbol(x); return true; } catch { retur
 const HANGUL = /[가-힣]/;
 const CHORD_START = /^[A-G]/;
 
+/**
+ * homr 음표가 새 줄(시스템)로 넘어갔는지: 가로 위치가 크게 되돌아가고, 세로로 지금 줄보다 아래일 때만
+ * (사진에서 homr 위치가 한 줄 안에서 뒤로 튀는 일이 있어 가로만 보면 줄이 잘못 쪼개졌다, 2026-12-04)
+ */
+export function systemTracker() {
+  let prevX = -Infinity, y0 = Infinity, y1 = -Infinity, started = false;
+  return (p) => {
+    let isNew = false;
+    if (!started) { isNew = true; started = true; }
+    else if (p.x < prevX - 300 && (p.y === null || p.y > y1 + Math.max(20, (y1 - y0) * 0.25))) isNew = true;
+    if (isNew) { y0 = Infinity; y1 = -Infinity; }
+    if (p.y !== null) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    prevX = p.x;
+    return isNew;
+  };
+}
+
 /** homr 위치로 줄(시스템) 끝 마디 표시: 합치기 전에 호출 (끝 세로줄 판단용) */
 export function markSystemEnds(omr, pos) {
-  let k = 0, prevX = -Infinity, lastMi = -1;
+  let k = 0, lastMi = -1;
+  const isNew = systemTracker();
   omr.measures.forEach((m, mi) => {
     for (const it of m.items) {
       if (it.pos === undefined && it.rest === undefined) continue;
       const p = pos[k++];
       if (p && p.x !== null) {
-        if (p.x < prevX - 300 && lastMi >= 0) omr.measures[lastMi]._sysEnd = true;
-        prevX = p.x;
+        if (isNew(p) && lastMi >= 0) omr.measures[lastMi]._sysEnd = true;
       }
       lastMi = mi;
     }
@@ -133,12 +150,11 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   // 3) 줄(시스템) 나누기: 가로 위치가 크게 되돌아가면 새 줄
   const systems = [];
   let cur = null;
-  let prevX = -Infinity;
+  const isNewSys = systemTracker();
   for (const e of events) {
     if (e.x === null) { if (cur) cur.events.push(e); continue; }
-    if (!cur || e.x < prevX - 300) { cur = { events: [] }; systems.push(cur); }
+    if (isNewSys(e) || !cur) { cur = { events: [] }; systems.push(cur); }
     cur.events.push(e);
-    prevX = e.x;
   }
   // 3-2) homr 위치 보정: 한 줄 안에서 앞 음표보다 왼쪽이거나 너무 붙은 음표는
   //      박자 비율로 앞뒤 정상 음표 사이에 다시 놓는다 (homr가 가끔 위치를 겹치게 줌)

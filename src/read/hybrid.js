@@ -5,7 +5,7 @@ import { splitSystems } from './imageprep.js';
 import { systemPrompt, lyricsPrompt } from './prompts.js';
 import { musicXmlToSheet, sanitizeSheet } from './sheetjson.js';
 import { mergeSheets } from './merge.js';
-import { homrPositions, geoAttach, markSystemEnds, reconcileChords } from './geoalign.js';
+import { homrPositions, geoAttach, markSystemEnds, reconcileChords, systemTracker } from './geoalign.js';
 import { parseMusicXml } from '../core/index.js';
 
 // homr가 찾은 음표 위치로 줄(시스템)의 위·아래 범위 정하기 — 사진에서 오선 찾기가 실패할 때 더 믿을 만함
@@ -13,12 +13,11 @@ import { parseMusicXml } from '../core/index.js';
 export function systemBoxesFromHomr(homrXml, imgHeight) {
   const pos = homrPositions(homrXml).filter((p) => p.x !== null && p.y !== null);
   const sys = [];
-  let prevX = -Infinity;
+  const isNew = systemTracker();
   for (const p of pos) {
-    if (!sys.length || p.x < prevX - 300) sys.push({ y0: p.y, y1: p.y, n: 0 });
+    if (isNew(p)) sys.push({ y0: p.y, y1: p.y, n: 0 });
     const s = sys[sys.length - 1];
     s.y0 = Math.min(s.y0, p.y); s.y1 = Math.max(s.y1, p.y); s.n++;
-    prevX = p.x;
   }
   // 같은 줄 안에서 위치가 뒤로 튄 경우(겹치는 세로 범위)는 한 줄로 합침
   const merged = [];
