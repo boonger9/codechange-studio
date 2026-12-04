@@ -305,6 +305,8 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       const row = rows[rows.length - 1];
       if (row && c.ry - row.ry < charH * 0.7) { row.cs.push(c); row.ry = (row.ry * (row.cs.length - 1) + c.ry) / row.cs.length; } else rows.push({ ry: c.ry, cs: [c] });
     }
+    // 한 행 안 글자는 왼쪽부터 (세로 순으로 모았기 때문에 사진이 조금만 기울어도 순서가 섞였다 → 다수결이 엉뚱하게 됨)
+    for (const r of rows) r.cs.sort((a, b) => a.cx - b.cx);
     const slots = slotsBySys[si];
     const gap = median(slots.slice(1).map((s, i) => s.x - slots[i].x)) || charH * 2;
     // AI가 읽은 이 줄의 절별 가사 순서 (글자는 빠짐없음, 자리는 가끔 밀림)
@@ -321,12 +323,19 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       const mo = alignDP(a1.map((t, i) => ({ t, i })), ocrTxt, (x, y) => (x.t === y ? 0 : 0.7), () => 0.8, () => 0.8);
       const v2 = new Map(m2.filter(([x, y]) => x && y).map(([x, y]) => [x.i, y]));
       const vo = new Map(mo.filter(([x, y]) => x && y).map(([x, y]) => [x.i, y]));
-      return a1.map((t, i) => {
+      const voted = a1.map((t, i) => {
         const b = v2.get(i), o = vo.get(i);
         if (b && b !== t && (b === o)) { report.textFixes.push(`가사 다수결 "${t}"→"${b}" (${si + 1}번째 줄)`); return b; }
         if (b && b !== t && o !== t) report.problems.push(`${si + 1}번째 줄 가사 "${t}"/"${b}" 판단 불확실`);
         return t;
       });
+      // 악보 전체 읽기가 이 줄 가사를 많이 빠뜨렸으면(줄 읽기 실패 등) 가사만 읽은 쪽에서 빠진 글자를 살림
+      if (a2.length > voted.length + 2) {
+        const un = alignDP(voted.map((t) => ({ t })), a2.map((t) => ({ t })), (x, y) => hangulCost(x.t, y.t), () => 0.8, () => 0.8);
+        report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 전체 읽기 ${voted.length}글자 → 가사만 읽기로 ${a2.length}글자 보충`);
+        return un.map(([x, y]) => (x ? x.t : y.t));
+      }
+      return voted;
     };
     rows.forEach((row, vi) => {
       row.cs.sort((a, b) => a.cx - b.cx);
