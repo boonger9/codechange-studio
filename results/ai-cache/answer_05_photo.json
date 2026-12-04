@@ -1,0 +1,605 @@
+{
+ "title": "",
+ "keySignature": {
+  "sharps": 0,
+  "flats": 3
+ },
+ "time": null,
+ "measures": [
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Eb",
+     "syl": ""
+    },
+    {
+     "rest": "q"
+    },
+    {
+     "pos": "E4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "하"
+     ]
+    },
+    {
+     "pos": "F4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "늘"
+     ]
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "높"
+     ]
+    }
+   ],
+   "_sys": 0
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Ab/C",
+     "syl": "이"
+    },
+    {
+     "pos": "C5",
+     "acc": "",
+     "dur": "h.",
+     "tie": false,
+     "lyrics": [
+      "이"
+     ]
+    },
+    {
+     "rest": "q"
+    }
+   ],
+   "_sys": 0
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Cm7",
+     "syl": "올"
+    },
+    {
+     "pos": "C5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "올"
+     ]
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "리"
+     ]
+    },
+    {
+     "chord": "Fm7",
+     "syl": "기"
+    },
+    {
+     "pos": "E5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "기"
+     ]
+    },
+    {
+     "pos": "F5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "는"
+     ]
+    }
+   ],
+   "_sys": 0
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Bbsus4",
+     "syl": "소"
+    },
+    {
+     "pos": "F5",
+     "acc": "",
+     "dur": "h.",
+     "tie": false,
+     "lyrics": [
+      "소"
+     ]
+    },
+    {
+     "chord": "Bb",
+     "syl": ""
+    },
+    {
+     "rest": "q"
+    }
+   ],
+   "_sys": 0
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Ab",
+     "syl": "리"
+    },
+    {
+     "pos": "G5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "리"
+     ]
+    },
+    {
+     "pos": "F5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "온"
+     ]
+    },
+    {
+     "pos": "E5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "땅"
+     ]
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "가"
+     ]
+    }
+   ],
+   "_sys": 0
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "rest": "q"
+    },
+    {
+     "chord": "Eb/G",
+     "syl": "득"
+    },
+    {
+     "pos": "E5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "득"
+     ]
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "퍼"
+     ]
+    },
+    {
+     "pos": "C5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "지"
+     ]
+    }
+   ],
+   "_sys": 0,
+   "_sysEnd": true
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "double",
+   "segno": false,
+   "coda": false,
+   "texts": [
+    "Fine"
+   ],
+   "items": [
+    {
+     "chord": "Bb7",
+     "syl": "는"
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "는"
+     ]
+    },
+    {
+     "pos": "F5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "노"
+     ]
+    },
+    {
+     "chord": "Eb",
+     "syl": "래"
+    },
+    {
+     "pos": "E5",
+     "acc": "",
+     "dur": "h",
+     "tie": false,
+     "lyrics": [
+      "래"
+     ]
+    }
+   ],
+   "_sys": 1
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Ab",
+     "syl": "우"
+    },
+    {
+     "pos": "C5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "우"
+     ]
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "리"
+     ]
+    },
+    {
+     "pos": "B4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "모"
+     ]
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "두"
+     ]
+    }
+   ],
+   "_sys": 1
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Bb",
+     "syl": "함"
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "h",
+     "tie": false,
+     "lyrics": [
+      "함"
+     ]
+    },
+    {
+     "pos": "B4",
+     "acc": "",
+     "dur": "h",
+     "tie": false,
+     "lyrics": [
+      "께"
+     ]
+    }
+   ],
+   "_sys": 1
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "Gm7",
+     "syl": "손"
+    },
+    {
+     "pos": "G4",
+     "acc": "",
+     "dur": "q.",
+     "tie": false,
+     "lyrics": [
+      "손"
+     ]
+    },
+    {
+     "pos": "F4",
+     "acc": "",
+     "dur": "8",
+     "tie": false,
+     "lyrics": [
+      "을"
+     ]
+    },
+    {
+     "chord": "Cm",
+     "syl": "들"
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "들"
+     ]
+    },
+    {
+     "pos": "C5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "어"
+     ]
+    }
+   ],
+   "_sys": 1
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "normal",
+   "segno": false,
+   "coda": false,
+   "texts": [],
+   "items": [
+    {
+     "chord": "F7",
+     "syl": "주"
+    },
+    {
+     "pos": "A4",
+     "acc": "n",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "주"
+     ]
+    },
+    {
+     "pos": "B4",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "를"
+     ]
+    },
+    {
+     "chord": "Bb",
+     "syl": "경"
+    },
+    {
+     "pos": "F5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "경"
+     ]
+    },
+    {
+     "pos": "D5",
+     "acc": "",
+     "dur": "q",
+     "tie": false,
+     "lyrics": [
+      "배"
+     ]
+    }
+   ],
+   "_sys": 1
+  },
+  {
+   "repeatStart": false,
+   "repeatEnd": false,
+   "ending": null,
+   "barEnd": "double",
+   "segno": false,
+   "coda": false,
+   "texts": [
+    "D.S. al Fine"
+   ],
+   "items": [
+    {
+     "chord": "Bb7",
+     "syl": "해"
+    },
+    {
+     "pos": "B4",
+     "acc": "",
+     "dur": "w",
+     "tie": false,
+     "lyrics": [
+      "해"
+     ]
+    }
+   ],
+   "_sys": 1,
+   "_sysEnd": true
+  }
+ ],
+ "model": "gemini-3.6-flash",
+ "systems": 2,
+ "keyVotes": [
+  {
+   "sharps": 0,
+   "flats": 3
+  },
+  {
+   "sharps": 0,
+   "flats": 3
+  }
+ ],
+ "lyricsReads": [
+  [
+   [
+    "하",
+    "늘",
+    "높",
+    "이",
+    "울",
+    "리",
+    "기",
+    "는",
+    "찬",
+    "양",
+    "소",
+    "리",
+    "온",
+    "땅",
+    "가",
+    "득",
+    "퍼",
+    "지"
+   ]
+  ],
+  [
+   [
+    "는",
+    "노",
+    "래",
+    "우",
+    "리",
+    "모",
+    "두",
+    "함",
+    "께",
+    "손",
+    "을",
+    "들",
+    "어",
+    "주",
+    "를",
+    "경",
+    "배",
+    "해"
+   ]
+  ]
+ ],
+ "lyricsModel": "gemini-3.6-flash"
+}
