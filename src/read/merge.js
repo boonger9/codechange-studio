@@ -135,7 +135,12 @@ export function mergeSheets(omr, ai) {
   if (ai.time && ai.time !== omr.time) {
     const len = (t) => { const [b, u] = String(t).split('/').map(Number); return (b * 4) / u; };
     if (len(ai.time) === len(omr.time)) { out.time = ai.time; notes.push(`박자표 표기 AI 기준 (${omr.time} → ${ai.time})`); }
-    else notes.push(`박자표 불일치 (음표 프로그램 ${omr.time}, AI ${ai.time})`);
+    else {
+      // 음표 프로그램이 읽은 마디 길이가 어느 박자표에 더 많이 맞는지 보고 고름 (박자표 글자만 잘못 읽는 일이 있음)
+      const fits = (t) => out.measures.filter((m) => measureLen(m) === (len(t) * 24)).length;
+      if (fits(ai.time) > fits(omr.time)) { out.time = ai.time; notes.push(`박자표 AI 기준 (${omr.time} → ${ai.time}, 마디 길이 ${fits(ai.time)}개 일치)`); }
+      else notes.push(`박자표 불일치 (음표 프로그램 ${omr.time}, AI ${ai.time})`);
+    }
   }
   if ((ai.measures || []).length !== out.measures.length) notes.push(`마디 수 불일치 (음표 프로그램 ${out.measures.length}, AI ${(ai.measures || []).length}) — 정렬해서 합침`);
 
@@ -175,7 +180,11 @@ export function mergeSheets(omr, ai) {
     if (oLen !== aLen || oNotes !== aNotes) {
       // 복구: 음표 프로그램 쪽 마디 박자가 틀리고(못갖춘마디 제외) AI 쪽은 맞으면 → 이 마디는 AI 읽기로 바꿔 끼움
       const edge = oi === 0 || oi === lastIdx;
-      if (!edge && oLen !== full && aLen === full) {
+      // AI 마디가 정말 같은 마디인지(음높이가 비슷한지) 확인 — 마디 짝이 밀렸으면 엉뚱한 음으로 바뀜 (사진 5번, 2026-12-04)
+      const oi_ = om.items.filter(isNote).map((n) => stepIdx(n.pos)), ai_s = (am.items || []).filter(isNote).map((n) => stepIdx(n.pos));
+      const lcs = (() => { const D = Array.from({ length: oi_.length + 1 }, () => new Array(ai_s.length + 1).fill(0)); for (let x = 1; x <= oi_.length; x++) for (let y = 1; y <= ai_s.length; y++) D[x][y] = oi_[x - 1] === ai_s[y - 1] ? D[x - 1][y - 1] + 1 : Math.max(D[x - 1][y], D[x][y - 1]); return D[oi_.length][ai_s.length]; })();
+      const similar = lcs >= Math.ceil(Math.min(oi_.length, ai_s.length) * 0.75);
+      if (!edge && oLen !== full && aLen === full && similar) {
         om.items = structuredClone((am.items || []).filter((it) => it.chord === undefined));
         for (const it of om.items) if (isNote(it)) it.lyrics = [];
         suspects.push({ index: oi, why: `음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (${oNotes}개→${aNotes}개)`, replaced: true });
