@@ -149,6 +149,30 @@ async function staffCount(buf) {
   }
   return n;
 }
+// 오선 줄 간격(픽셀, 원래 크기 기준) — 못 찾으면 0
+export async function staffSpace(buf) {
+  const meta = await sharp(buf).metadata();
+  const img = await gray(buf, Math.min(meta.width, 4000));
+  const rows = rowDarkness(img);
+  const sorted = Array.from(rows).sort((p, q) => q - p);
+  const peak = sorted[Math.min(sorted.length - 1, Math.floor(img.h * 0.005))];
+  const thr = Math.max(0.03, peak * 0.22);
+  const lines = [];
+  for (let y = 0; y < img.h; y++) if (rows[y] > thr) {
+    const last = lines[lines.length - 1];
+    if (last && y - last.end <= 1) last.end = y; else lines.push({ start: y, end: y });
+  }
+  const c = lines.map((l) => (l.start + l.end) / 2);
+  const found = [];
+  for (let i = 0; i + 4 < c.length;) {
+    const gaps = c.slice(i + 1, i + 5).map((v, k) => v - c[i + k]);
+    const avg = gaps.reduce((x, y) => x + y, 0) / 4;
+    if (gaps.every((x) => Math.abs(x - avg) < avg * 0.3) && avg > 2) { found.push(avg); i += 5; } else i++;
+  }
+  if (!found.length) return 0;
+  found.sort((a, b) => a - b);
+  return (found[Math.floor(found.length / 2)] * meta.width) / img.w;
+}
 // 오선 왼쪽 끝(음자리표·조표)이 오른쪽 끝보다 진한지: 옆으로 찍은 사진의 90°/270° 고르기
 async function leftHeavy(buf) {
   const img = await gray(buf, 900);
@@ -181,10 +205,17 @@ export async function uprightPhoto(buf) {
   return (await leftHeavy(side)) ? { buf: side, turned: 90 } : { buf: other, turned: 270 };
 }
 
-export async function preparePhoto(buf, { width = 3400 } = {}) {
+export async function preparePhoto(buf, { width = 3400, targetSpace = 22 } = {}) {
   const up = await uprightPhoto(buf);
-  const g = await sharp(up.buf).greyscale()
-    .resize({ width, height: Math.round(width * 1.42), fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' }).png().toBuffer();
+  // 작은 그림(인터넷에서 받은 작은 악보)은 오선 간격이 ~22픽셀이 되게 키움 (최대 6배) — homr가 작은 글씨를 못 읽음
+  let space = 0, scaleUp = 1;
+  try { space = await staffSpace(up.buf); } catch { space = 0; }
+  const W0 = (await sharp(up.buf).metadata()).width;
+  if (space > 0 && space < targetSpace * 0.8) scaleUp = Math.min(6, targetSpace / space, width / W0);
+  const g = scaleUp > 1.05
+    ? await sharp(up.buf).greyscale().resize({ width: Math.round(W0 * scaleUp), kernel: 'lanczos3' }).png().toBuffer()
+    : await sharp(up.buf).greyscale()
+      .resize({ width, height: Math.round(width * 1.42), fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' }).png().toBuffer();
   let angle = 0;
   try { angle = await estimateSkew(g); } catch { angle = 0; }
   const { data, info } = await sharp(g).rotate(angle, { background: '#ffffff' }).greyscale().raw().toBuffer({ resolveWithObject: true });
@@ -192,5 +223,5 @@ export async function preparePhoto(buf, { width = 3400 } = {}) {
   const bg = await sharp(data, { raw: { width: W, height: H, channels: 1 } }).blur(Math.max(8, W / 40)).raw().toBuffer();
   const out = Buffer.alloc(data.length);
   for (let i = 0; i < data.length; i++) out[i] = Math.min(255, Math.round((data[i] * 255) / Math.max(1, bg[i])));
-  return { png: await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer(), angle, turned: up.turned, width: W, height: H };
+  return { png: await sharp(out, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer(), angle, turned: up.turned, width: W, height: H, staffSpace: Math.round(space * 10) / 10, scaleUp: Math.round(scaleUp * 100) / 100 };
 }

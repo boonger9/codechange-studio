@@ -103,7 +103,7 @@ export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}
 // 돌려줌: { sheet, suspects, notes, report, omrSheet, aiSheet, seqSheet, geoOcrOnlySheet }
 export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
   const aiSheet = sanitizeSheet(rawAi).sheet;
-  const omrSheet = musicXmlToSheet(parseMusicXml(homrXml));
+  const omrSheet = musicXmlToSheet(parseMusicXml(homrXml), { forceTreble: true });
   const pos = homrPositions(homrXml);
   markSystemEnds(omrSheet, pos);
   const m = mergeSheets(omrSheet, aiSheet);

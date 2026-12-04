@@ -9,7 +9,7 @@ JSON item formats inside a measure's "items" array, in left-to-right order:
     space below bottom line D4, 1st ledger line below C4, space below it B3, 2nd ledger line below A3, space below that G3.
   * "acc": the accidental symbol printed directly before THIS notehead: "#", "b", "n" (natural), "##", "bb" — or "" if none is printed.
     Never add accidentals from the key signature.
-  * "dur": "w" whole, "h" half, "q" quarter, "8" eighth, "16" sixteenth, "32"; add "." for each augmentation dot (e.g. "q.", "8.").
+  * "dur": "w" whole, "h" half, "q" quarter, "8" eighth, "16" sixteenth, "32"; add "." for each augmentation dot (e.g. "q.", "8."). For triplets (a "3" over/under a group) add "t" to every note/rest in the group (e.g. three eighth-note triplets = "8t","8t","8t"; a quarter+eighth triplet = "qt","8t").
   * "tie": true only if a TIE curve connects this note to the NEXT note of the same staff position (not a slur between different notes).
   * "lyrics": the syllable printed under this note for each lyric line, top line first. Use "" for a line with no syllable here.
     For a note that is the continuation of a tie, use [].

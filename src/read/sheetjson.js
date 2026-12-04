@@ -17,7 +17,7 @@
 //   ]
 // }
 // pos = 높은음자리표 기준 오선 위 자리(음이름+옥타브, 임시표 무시), acc = 음표 앞에 보이는 임시표 "#","b","n","##","bb" 또는 ""
-// dur = w h q 8 16 32 (+ "." 점), tie = 다음 음으로 붙임줄이 이어지면 true, lyrics = 절 순서대로, 없으면 ""
+// dur = w h q 8 16 32 (+ "t" 셋잇단, + "." 점) 예: "8t" = 셋잇단 8분음표, tie = 다음 음으로 붙임줄이 이어지면 true, lyrics = 절 순서대로, 없으면 ""
 
 import { keyAlter } from '../core/pitch.js';
 import { parseChordSymbol, readHarmony } from '../core/chord.js';
@@ -25,17 +25,19 @@ import { parseChordSymbol, readHarmony } from '../core/chord.js';
 const DIV = 24; // 4분음표=24 → 32분음표·셋잇단 대비
 const DUR = { w: 96, h: 48, q: 24, '8': 12, '16': 6, '32': 3 };
 const TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th', '32': '32nd' };
+const TYPE_REV = Object.fromEntries(Object.entries(TYPE).map(([k, v]) => [v, k]));
 const ACC = { '': null, '#': 1, b: -1, n: 0, '##': 2, bb: -2 };
 const ACC_NAME = { '-2': 'flat-flat', '-1': 'flat', 0: 'natural', 1: 'sharp', 2: 'double-sharp' };
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 export function durTicks(code) {
-  const dots = (code.match(/\.+$/) || [''])[0].length;
-  const base = code.replace(/\.+$/, '');
-  if (!(base in DUR)) throw new Error(`알 수 없는 길이 "${code}"`);
+  const m = /^(w|h|q|8|16|32)(t?)(\.*)$/.exec(String(code).trim());
+  if (!m) throw new Error(`알 수 없는 길이 "${code}"`);
+  const base = m[1], tuplet = !!m[2], dots = m[3].length;
   let d = DUR[base], add = DUR[base];
   for (let i = 0; i < dots; i++) { add /= 2; d += add; }
-  return { d, base, dots };
+  if (tuplet) d = (d * 2) / 3; // 셋잇단: 3개가 2개 자리
+  return { d, base, dots, tuplet };
 }
 
 function chordXml(sym) {
@@ -50,7 +52,7 @@ function chordXml(sym) {
 /** AI가 준 JSON 정리: 필요한 칸이 빠진 항목은 버리고 기록 (프로그램이 멈추지 않게) */
 export function sanitizeSheet(sheet) {
   const dropped = [];
-  const ok = (code) => typeof code === 'string' && /^(w|h|q|8|16|32)\.*$/.test(code.trim());
+  const ok = (code) => typeof code === 'string' && /^(w|h|q|8|16|32)t?\.*$/.test(code.trim());
   const measures = (sheet.measures || []).filter((m) => m && typeof m === 'object').map((m, i) => {
     const items = (Array.isArray(m.items) ? m.items : []).filter((it) => {
       if (!it || typeof it !== 'object') { dropped.push({ index: i, why: '항목 형식 이상' }); return false; }
@@ -105,17 +107,27 @@ export function sheetToMusicXml(sheet) {
     const state = {};
     let pendingChord = null;
     let total = 0;
+    let tup = null; // 진행 중인 셋잇단 묶음 { sum, unit }
     for (const it of m.items || []) {
       if (it.chord) {
         try { pendingChord = chordXml(it.chord); } catch (e) { issues.push({ index: i, where, msg: `코드 "${it.chord}" 해석 불가` }); }
         continue;
       }
       if (pendingChord) { out += pendingChord; pendingChord = null; }
-      const { d, base, dots } = durTicks(it.rest || it.dur);
+      const { d, base, dots, tuplet } = durTicks(it.rest || it.dur);
       total += d;
       const typeXml = `<type>${TYPE[base]}</type>${'<dot/>'.repeat(dots)}`;
+      let tupStart = false, tupStop = false;
+      if (tuplet) {
+        if (!tup) { tup = { sum: 0, unit: DUR[base] }; tupStart = true; }
+        tup.unit = Math.min(tup.unit, DUR[base]);
+        tup.sum += d;
+        if (tup.sum >= tup.unit * 2 && tup.sum % (tup.unit * 2) === 0) { tupStop = true; tup = null; }
+      } else if (tup) { issues.push({ index: i, where, msg: '셋잇단 묶음이 덜 끝남' }); tup = null; }
+      const tmXml = tuplet ? '<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>' : '';
+      const tupXml = (tupStart ? '<tuplet type="start" bracket="yes"/>' : '') + (tupStop ? '<tuplet type="stop"/>' : '');
       if (it.rest) {
-        out += `<note><rest/><duration>${d}</duration><voice>1</voice>${typeXml}</note>`;
+        out += `<note><rest/><duration>${d}</duration><voice>1</voice>${typeXml}${tmXml}${tupXml ? `<notations>${tupXml}</notations>` : ''}</note>`;
         pendingTie = null;
         continue;
       }
@@ -138,7 +150,8 @@ export function sheetToMusicXml(sheet) {
       if (tieStart) out += '<tie type="start"/>';
       out += `<voice>1</voice>${typeXml}`;
       if (shown !== null && shown !== undefined) out += `<accidental>${ACC_NAME[shown]}</accidental>`;
-      if (tieStop || tieStart) out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}</notations>`;
+      out += tmXml;
+      if (tieStop || tieStart || tupXml) out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}${tupXml}</notations>`;
       (it.lyrics || []).forEach((ly, vi) => {
         if (ly && !tieStop) out += `<lyric number="${vi + 1}"><syllabic>single</syllabic><text>${esc(ly)}</text></lyric>`;
       });
@@ -179,11 +192,18 @@ export function sheetToMusicXml(sheet) {
 }
 
 /** MusicXML(정규화 데이터) → 시트 JSON. 시험용 '완벽한 읽기' 흉내와 P6 비교에 사용 */
-export function musicXmlToSheet(doc) {
+// forceTreble: 멜로디 악보는 항상 높은음자리표 — 음표 프로그램이 장식 음자리표를 낮은음자리표(F)로 잘못 보면
+// 그 줄의 음이 '낮은음자리표 기준'으로 계산돼 10도 이상 낮아진다(실제 책 사진, 2026-12-04). 오선 위치 그대로 높은음자리표로 다시 읽음
+const CLEF_SHIFT = { 'F4': 12, 'C3': 6, 'C4': 8, 'G2': 0 };
+const STEPS7 = 'CDEFGAB';
+function shiftPos(step, octave, k) { const i = STEPS7.indexOf(step) + 7 * octave + k; return STEPS7[((i % 7) + 7) % 7] + Math.floor(i / 7); }
+
+export function musicXmlToSheet(doc, { forceTreble = false } = {}) {
   const LET = (el, tag) => { const c = el.getElementsByTagName(tag)[0]; return c ? c.textContent.trim() : null; };
   const part = doc.getElementsByTagName('part')[0];
   const sheet = { title: LET(doc, 'work-title') || '', keySignature: { sharps: 0, flats: 0 }, time: '4/4', measures: [] };
   let divisions = 1;
+  let clefShift = 0;
   const REV = Object.fromEntries(Object.entries(DUR).map(([k, v]) => [v, k]));
   for (const m of Array.from(part.getElementsByTagName('measure'))) {
     const mj = { repeatStart: false, repeatEnd: false, ending: null, barEnd: 'normal', segno: false, coda: false, texts: [], items: [] };
@@ -193,6 +213,12 @@ export function musicXmlToSheet(doc) {
         const f = LET(el, 'fifths');
         if (f !== null && sheet.measures.length === 0) sheet.keySignature = { sharps: Math.max(0, +f), flats: Math.max(0, -f) };
         if (LET(el, 'beats')) sheet.time = `${LET(el, 'beats')}/${LET(el, 'beat-type')}`;
+        const clef = el.getElementsByTagName('clef')[0];
+        if (clef && forceTreble) {
+          const k = `${LET(clef, 'sign')}${LET(clef, 'line') || ''}`;
+          clefShift = CLEF_SHIFT[k] ?? 0;
+          if (clefShift) sheet.clefFixed = (sheet.clefFixed || 0) + 1;
+        }
       } else if (el.nodeName === 'barline') {
         if (el.getElementsByTagName('repeat')[0]?.getAttribute('direction') === 'forward') mj.repeatStart = true;
         if (el.getElementsByTagName('repeat')[0]?.getAttribute('direction') === 'backward') mj.repeatEnd = true;
@@ -212,17 +238,21 @@ export function musicXmlToSheet(doc) {
       } else if (el.nodeName === 'note') {
         const d = Math.round((+LET(el, 'duration') * 24) / divisions);
         const dots = el.getElementsByTagName('dot').length;
-        let base = d;
-        if (dots === 1) base = (d * 2) / 3;
-        if (dots === 2) base = (d * 4) / 7;
-        const code = REV[base] + '.'.repeat(dots);
+        const tm = el.getElementsByTagName('time-modification')[0];
+        const isTrip = tm && LET(tm, 'actual-notes') === '3' && LET(tm, 'normal-notes') === '2';
+        let base = isTrip ? (d * 3) / 2 : d;
+        if (dots === 1) base = (base * 2) / 3;
+        if (dots === 2) base = (base * 4) / 7;
+        let b = REV[base];
+        if (!b) b = TYPE_REV[LET(el, 'type')] || 'q'; // 길이 계산이 안 맞으면 그려진 모양을 믿음
+        const code = b + (isTrip ? 't' : '') + '.'.repeat(dots);
         if (el.getElementsByTagName('rest').length) { mj.items.push({ rest: code }); continue; }
         const accEl = el.getElementsByTagName('accidental')[0];
         const accMap = { sharp: '#', flat: 'b', natural: 'n', 'double-sharp': '##', 'flat-flat': 'bb' };
         const lyrics = [];
         for (const ly of Array.from(el.getElementsByTagName('lyric'))) lyrics[+(ly.getAttribute('number') || 1) - 1] = LET(ly, 'text');
         mj.items.push({
-          pos: LET(el, 'step') + LET(el, 'octave'),
+          pos: clefShift ? shiftPos(LET(el, 'step'), +LET(el, 'octave'), clefShift) : LET(el, 'step') + LET(el, 'octave'),
           acc: accEl ? accMap[accEl.textContent.trim()] || '' : '',
           dur: code,
           tie: Array.from(el.getElementsByTagName('tie')).some((t) => t.getAttribute('type') === 'start'),
