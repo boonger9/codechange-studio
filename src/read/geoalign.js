@@ -240,11 +240,24 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   const slotsBySys = systems.map(() => []);
   const sysOf = new Map();
   systems.forEach((s, i) => s.events.forEach((e) => sysOf.set(e, i)));
+  // 붙임줄 끝 음 밑에 가사 글자가 바로 있으면 그 붙임줄은 잘못 읽은 것(이음줄 등) → 끊고 가사 자리로
+  // (2026-12-05 임재 10마디: homr가 C–C 사이에 없는 붙임줄을 넣어 '립'이 빠짐)
+  const notesOnly = events.filter((e) => e.it.rest === undefined && e.x !== null);
+  const lyricUnder = (e) => {
+    const k = notesOnly.indexOf(e); const prev = notesOnly[k - 1], next = notesOnly[k + 1];
+    if (!prev || sysOf.get(prev) !== sysOf.get(e)) return false;
+    const gapL = Math.abs(e.x - prev.x), gapR = next && sysOf.get(next) === sysOf.get(e) ? Math.abs(next.x - e.x) : gapL;
+    return (bySys[sysOf.get(e)] || []).some((c) => Math.abs(c.cx - e.x) < Math.min(gapL, gapR) * 0.4);
+  };
+  let prevNote = null;
+  report.tiesBroken = 0;
   for (const e of events) {
-    if (e.it.rest !== undefined) { tieOpen = false; continue; }
+    if (e.it.rest !== undefined) { tieOpen = false; prevNote = null; continue; }
+    if (tieOpen && e.x !== null && prevNote && prevNote.it.tie && lyricUnder(e)) { prevNote.it.tie = false; tieOpen = false; report.tiesBroken++; }
     if (!tieOpen && e.x !== null) slotsBySys[sysOf.get(e)].push(e);
     tieOpen = !!e.it.tie;
     e.it.lyrics = [];
+    prevNote = e;
   }
   report.lyricCharsBySys = bySys.map((x) => x.length);
   bySys.forEach((cs, si) => {
@@ -454,6 +467,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const anchorPairs = alignDP(toks, anchors, (t, e) => Math.abs(dx(t, e)) / gap, () => 0.8, () => 0.25);
     const viaLyric = new Map();
     for (const [t, e] of anchorPairs) if (t && e && Math.abs(dx(t, e)) < gap * 0.6) viaLyric.set(t, e);
+    // 가사 글자로 찾은 음보다 다른 음표 머리가 코드 글자에 뚜렷이 더 가까우면 그 음 (붙임줄로 이어진 음 위 코드 — 그 음엔 가사가 없음)
+    // (2026-12-05 임재: D 코드가 '가—'의 늘이는 음 위에 있는데 한 음 앞 16분음표에 붙음)
+    for (const [t, e] of viaLyric) {
+      const d0 = Math.abs(t.x0 - e.x);
+      let best = e, bd = d0;
+      for (const n of evs) { if (n.lyricX0 !== undefined) continue; const d = Math.abs(t.x0 - n.x); if (d < bd) { best = n; bd = d; } }
+      if (best !== e && bd + gap * 0.35 < d0) viaLyric.set(t, best);
+    }
     // 2순위: 음표 위치
     const rest = toks.filter((t) => !viaLyric.has(t));
     const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.x0 - e.x) / gap + (t.x0 < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);

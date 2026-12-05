@@ -192,6 +192,19 @@ export function mergeSheets(omr, ai) {
         suspects.push({ index: oi, why: `음표 프로그램과 AI의 음표 수·길이가 다름 (${oNotes}개/${aNotes}개)` });
       }
     }
+    // 1-2) 붙임줄 바로잡기: 음표가 같은데 음표 프로그램만 붙임줄을 보고, AI는 붙임줄 없이 다음 음에 가사를 적었으면
+    //      붙임줄이 아님(이음줄·잡티) — 붙임줄 끝 음에는 새 가사가 올 수 없다 (2026-12-05 임재 10마디)
+    {
+      const oN = om.items.filter(isNote), aN = (am.items || []).filter(isNote);
+      if (oN.length === aN.length && oN.every((n, k) => n.dur === aN[k].dur)) {
+        for (let k = 0; k + 1 < oN.length; k++) {
+          if (oN[k].tie && !aN[k].tie && ((aN[k + 1].lyrics || []).some((x) => String(x || '').trim()))) {
+            oN[k].tie = false;
+            notes.push(`${oi + 1}번째 마디: AI 읽기(가사 있음)에 따라 붙임줄 지움`);
+          }
+        }
+      }
+    }
     // 2) 가사: 가사 자리 순서대로
     const oSlots = lyricSlots(om.items, tieStateO[oi]).slots;
     const aSlots = lyricSlots(am.items || [], tieStateA[ai_]).slots;

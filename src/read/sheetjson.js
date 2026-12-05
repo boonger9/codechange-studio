@@ -63,13 +63,27 @@ export function sanitizeSheet(sheet) {
         return true;
       }
       if (it.rest !== undefined) { if (ok(it.rest)) { it.rest = it.rest.trim(); return true; } dropped.push({ index: i, why: `쉼표 길이 "${it.rest}"` }); return false; }
-      if (typeof it.pos === 'string' && /^[A-G]\d$/.test(it.pos.trim()) && ok(it.dur)) { it.pos = it.pos.trim(); it.dur = it.dur.trim(); return true; }
+      if (typeof it.pos === 'string' && /^[A-G]\d$/.test(it.pos.trim()) && ok(it.dur)) {
+        it.pos = it.pos.trim(); it.dur = it.dur.trim();
+        if (Array.isArray(it.lyrics)) it.lyrics = it.lyrics.map(cleanSyllable);
+        return true;
+      }
       dropped.push({ index: i, why: `음표 칸 빠짐 (${JSON.stringify(it).slice(0, 60)})` });
       return false;
     });
     return { ...m, items };
   });
-  return { sheet: { ...sheet, measures }, dropped };
+  const out = { ...sheet, measures };
+  if (Array.isArray(sheet.lyricsReads)) out.lyricsReads = sheet.lyricsReads.map((sys) => (sys || []).map((v) => (v || []).map(cleanSyllable).filter(Boolean)));
+  return { sheet: out, dropped };
+}
+
+// 가사 자리의 줄표(—, -, ㅡ, _, ~)는 '앞 글자를 늘여 부름' 표시일 뿐 글자가 아님 → 빈칸
+// (2026-12-05 임재: AI가 '—'·'ㅡ'를 글자로 적어 뒤 가사가 한 칸씩 밀림)
+const DASH_ONLY = /^[\s\-‐-―_~·.ㅡ…]+$/u;
+export function cleanSyllable(t) {
+  const x = String(t == null ? '' : t).trim().replace(/^[\-‐-―_~ㅡ]+|[\-‐-―_~ㅡ]+$/gu, '');
+  return DASH_ONLY.test(x) ? '' : x;
 }
 
 /** 시트 JSON → MusicXML. 문제가 있으면 issues에 담아 돌려줌 (조용히 고치지 않음) */
