@@ -193,8 +193,31 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   for (const s of systems) { const last = s.measures[s.measures.length - 1]; if (last !== undefined) sheet.measures[last]._sysEnd = true; }
 
   // 4) 글자 모으기
+  // 맨 아래 오른쪽의 작사·작곡 표기(예: '송명희 詩 최덕신 曲')는 가사가 아님 — 마지막 줄 아래, 오른쪽 절반에서 시작하고
+  // 위 가사 줄과 떨어진 마지막 글자 줄이면 뺀다 (2026-12-06 열어주소서: 2절 가사로 들어감)
+  const ocrLines = (ocr.lines || []).filter((l) => l.box && l.box.length);
+  const lb = (l) => center(l.box);
+  const skipLines = new Set();
+  if (systems.length && ocrLines.length) {
+    const bottom = Math.max(...systems.map((x) => x.bot));
+    const xs = ocrLines.flatMap((l) => [lb(l).x0, lb(l).x1]);
+    const left = Math.min(...xs), right = Math.max(...xs);
+    const below = ocrLines.filter((l) => lb(l).cy > bottom).sort((a, b) => lb(a).cy - lb(b).cy);
+    if (below.length) {
+      const last = below[below.length - 1], lastB = lb(last);
+      const sameRow = below.filter((l) => Math.abs(lb(l).cy - lastB.cy) < (lastB.y1 - lastB.y0) * 0.6);
+      const rowLeft = Math.min(...sameRow.map((l) => lb(l).x0));
+      const prev = below.filter((l) => !sameRow.includes(l));
+      const prevY = prev.length ? lb(prev[prev.length - 1]).cy : bottom;
+      const h = lastB.y1 - lastB.y0;
+      const gap = lastB.cy - prevY;
+      const hPrev = prev.length ? (lb(prev[prev.length - 1]).y1 - lb(prev[prev.length - 1]).y0) : h;
+      if ((prev.length && gap > Math.min(h, hPrev) * 1.8) || (rowLeft > left + (right - left) * 0.55 && gap > h * 1.6)) for (const l of sameRow) skipLines.add(l);
+    }
+  }
   const chars = [];
   for (const l of ocr.lines || []) {
+    if (skipLines.has(l)) continue;
     for (const c of l.chars || []) {
       if (!c.box || !c.t || !c.t.trim()) continue;
       const b = center(c.box);
