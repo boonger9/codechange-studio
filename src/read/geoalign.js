@@ -292,6 +292,12 @@ export function geoAttach(omr, pos, ocr, ai = null) {
           const mergedNi = un.map(([x]) => (x ? x.ni : -1)); // 합친 글자 → AI 음표 번호
           for (const [x, y] of un) if (x && y && x.t !== y.t) report.textFixes.push(`가사 확대 읽기 "${x.t}"→"${y.t}" (${si + 1}번째 줄)`);
           second.length = 0; second.push(...merged);
+          // 글자 수 = 가사 자리 수 → 차례대로 (AI가 박자를 틀려도 글자 순서는 맞음, 2026-12-06 임재)
+          if (second.length === slots0.length) {
+            second.forEach((t, k) => { slots0[k].it.lyrics[vi] = t; report.lyricPlaced++; if (vi === 0 && mergedNi[k] >= 0) lyricSlotOfAi.set(mergedNi[k], slots0[k]); });
+            report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 수와 가사 자리 수가 같아 차례대로 배치`);
+            continue;
+          }
           // 가사만 확대해 다시 읽은 글자 순서(흐린 그림에서 더 정확)를 음표에 배치: AI가 같은 글자를 붙인 음표, AI가 비운 음표(멜리스마)를 참고
           const T = slots0.map((e, j) => ({ e, j }));
           const dp = alignDP(second.map((t, k) => ({ t, k })), T, (x, y) => (slotAi[y.j] === x.t ? 0 : slotAi[y.j] === undefined ? 0.4 : slotAi[y.j] === '' ? 0.9 : 0.4),
@@ -300,6 +306,12 @@ export function geoAttach(omr, pos, ocr, ai = null) {
             y.e.it.lyrics[vi] = x.t; report.lyricPlaced++;
             if (vi === 0 && mergedNi[x.k] >= 0) lyricSlotOfAi.set(mergedNi[x.k], y.e);
           }
+          continue;
+        }
+        const seq = a1.map((t, ni) => ({ t, ni })).filter((x) => x.t);
+        if (seq.length === slots0.length) {
+          seq.forEach((x, k) => { slots0[k].it.lyrics[vi] = x.t; report.lyricPlaced++; if (vi === 0) lyricSlotOfAi.set(x.ni, slots0[k]); });
+          report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 수와 가사 자리 수가 같아 차례대로 배치`);
           continue;
         }
         for (const [a, e] of matched) { const t = a1[aiSys.indexOf(a)]; if (t) { e.it.lyrics[vi] = t; report.lyricPlaced++; } }
