@@ -107,3 +107,13 @@ Rules:
 - If the request is unclear or impossible, return the measure unchanged and explain in "note".
 Return ONLY JSON: {"measure": { ...the corrected measure... }, "note": "one short sentence in Korean describing what you changed"}`;
 }
+
+// 여러 줄 그림을 한 번에 보내 AI 호출 수 줄이기 (무료 한도: 모델마다 하루 20회, 2026-12-06)
+export function multiPrompt(base, k, key) {
+  return `You will receive ${k} images, in order. Each image is ONE separate line of the same song.
+Apply the instructions below to EACH image on its own (do not mix lines), image 1 first.
+Return ONLY JSON: {"${key}":[ <result object for image 1>, <result object for image 2>, ... ]} with exactly ${k} entries, in image order.
+
+--- Instructions for each image ---
+${base}`;
+}

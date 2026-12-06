@@ -2,7 +2,7 @@
 // 시험 도구(tools/hybrid.mjs)와 실제 처리기(tools/worker.mjs)가 함께 쓴다.
 import sharp from 'sharp';
 import { splitSystems } from './imageprep.js';
-import { systemPrompt, lyricsPrompt } from './prompts.js';
+import { systemPrompt, lyricsPrompt, multiPrompt } from './prompts.js';
 import { musicXmlToSheet, sanitizeSheet } from './sheetjson.js';
 import { mergeSheets } from './merge.js';
 import { homrPositions, geoAttach, markSystemEnds, reconcileChords, systemTracker } from './geoalign.js';
@@ -64,11 +64,36 @@ export async function pageSystems(imageBuf, homrXml = null, log = () => {}) {
   return sp;
 }
 
-export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => {}, homrXml = null } = {}) {
+// 줄 그림 여러 장을 묶어 한 번에 읽기. 묶음 응답이 이상하면 그 묶음만 한 줄씩 다시.
+export const BATCH = 4;
+async function readBatched(client, pngs, prompt, key, { batch = BATCH, log = () => {}, prep = (b) => b } = {}) {
+  const out = [];
+  for (let i = 0; i < pngs.length; i += batch) {
+    const group = pngs.slice(i, i + batch);
+    const imgs = [];
+    for (const g of group) imgs.push({ mime: 'image/png', base64: (await prep(g)).toString('base64') });
+    let got = null;
+    if (group.length > 1) {
+      try {
+        const r = await client.json(multiPrompt(prompt, group.length, key), imgs);
+        if (Array.isArray(r[key]) && r[key].length === group.length && r[key].every((x) => x && typeof x === 'object')) got = r[key];
+        else log(`묶음 읽기 응답 모양이 다름 (${Array.isArray(r[key]) ? r[key].length : '없음'}/${group.length}) → 한 줄씩`);
+      } catch (e) {
+        if (/한도|quota|429/i.test(e.message)) throw e;
+        log(`묶음 읽기 실패 → 한 줄씩: ${e.message.slice(0, 80)}`);
+      }
+    }
+    if (!got) { got = []; for (const im of imgs) got.push(await client.json(prompt, [im])); }
+    out.push(...got);
+  }
+  return out;
+}
+
+export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => {}, homrXml = null, batch = BATCH } = {}) {
   const sp = await pageSystems(imageBuf, homrXml, log);
   const aiSheet = { title: '', keySignature: null, time: null, measures: [], model: null, systems: 0 };
-  for (const png of sp.systems) {
-    const r = await client.json(systemPrompt(), [{ mime: 'image/png', base64: png.toString('base64') }]);
+  const reads = await readBatched(client, sp.systems, systemPrompt(), 'systems', { batch, log });
+  for (const r of reads) {
     if (!aiSheet.keySignature && r.keySignature) aiSheet.keySignature = r.keySignature;
     if (r.keySignature) (aiSheet.keyVotes = aiSheet.keyVotes || []).push(r.keySignature);
     if (!aiSheet.time && r.time) aiSheet.time = r.time;
@@ -79,20 +104,16 @@ export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => 
     aiSheet.measures.push(...ms);
   }
   aiSheet.model = client.model;
-  if (lyrics) await addLyricsReads(imageBuf, aiSheet, client, { log, systems: sp.systems });
+  if (lyrics) await addLyricsReads(imageBuf, aiSheet, client, { log, systems: sp.systems, batch });
   return aiSheet;
 }
 
-export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}, systems = null } = {}) {
+export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}, systems = null, batch = BATCH } = {}) {
   try {
     const sys = systems || (await splitSystems(imageBuf)).systems;
-    const reads = [];
-    for (const png of sys) {
-      const meta = await sharp(png).metadata();
-      const big = await sharp(png).resize({ width: meta.width * 2 }).png().toBuffer();
-      const r = await client.json(lyricsPrompt(), [{ mime: 'image/png', base64: big.toString('base64') }]);
-      reads.push(Array.isArray(r.verses) ? r.verses.map((v) => (Array.isArray(v) ? v.map(String) : [])) : []);
-    }
+    const enlarge = async (png) => { const meta = await sharp(png).metadata(); return sharp(png).resize({ width: meta.width * 2 }).png().toBuffer(); };
+    const raw = await readBatched(client, sys, lyricsPrompt(), 'lines', { batch, log, prep: enlarge });
+    const reads = raw.map((r) => (Array.isArray(r.verses) ? r.verses.map((v) => (Array.isArray(v) ? v.map(String) : [])) : []));
     aiSheet.lyricsReads = reads;
     aiSheet.lyricsModel = client.model;
   } catch (e) { log(`가사 다시 읽기 실패: ${e.message}`); }
