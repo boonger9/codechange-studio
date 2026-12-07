@@ -1,0 +1,1783 @@
+[
+ {
+  "sheet": "answer_01_b1_rotate.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 29,
+  "homrAlone": 38,
+  "seqOnly": 0,
+  "geoOcrOnly": 6,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 20,
+   "lyricPlaced": 24,
+   "chordTokens": 13,
+   "chordPlaced": 13,
+   "textFixes": [],
+   "problems": [
+    "2번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (5/5)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    18,
+    0
+   ]
+  },
+  "errors": 0,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_01_b2_blur.png",
+  "model": "gemini-3.5-flash",
+  "dropped": 0,
+  "aiAlone": 20,
+  "homrAlone": 38,
+  "seqOnly": 1,
+  "geoOcrOnly": 3,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 24,
+   "lyricPlaced": 24,
+   "chordTokens": 9,
+   "chordPlaced": 9,
+   "textFixes": [
+    "가사 다수결 \"띠\"→\"떠\" (1번째 줄)",
+    "코드 \"D/F\"→\"D/F#\"",
+    "1마디 코드 보완: G",
+    "2마디 코드 보완: C",
+    "5마디 코드 보완: G",
+    "8마디 코드 보완: G"
+   ],
+   "problems": [],
+   "positionFixes": 2,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    18,
+    4
+   ]
+  },
+  "errors": 0,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_01_b3_shadow.jpg",
+  "model": "gemini-3.5-flash",
+  "dropped": 0,
+  "aiAlone": 24,
+  "homrAlone": 38,
+  "seqOnly": 0,
+  "geoOcrOnly": 0,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 24,
+   "lyricPlaced": 24,
+   "chordTokens": 13,
+   "chordPlaced": 13,
+   "textFixes": [],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    19,
+    5
+   ]
+  },
+  "errors": 0,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_02_b1_rotate.jpg",
+  "model": "gemini-3.5-flash",
+  "dropped": 0,
+  "aiAlone": 42,
+  "homrAlone": 70,
+  "seqOnly": 38,
+  "geoOcrOnly": 24,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 46,
+   "lyricPlaced": 56,
+   "chordTokens": 12,
+   "chordPlaced": 12,
+   "textFixes": [
+    "가사 인식 \"눈\"→AI \"둔\"",
+    "가사 인식 \"읽\"→AI \"잃\"",
+    "가사 인식 \"이\"→AI \"으\"",
+    "가사 인식 \"이\"→AI \"으\"",
+    "가사 인식 \"유\"→AI \"인\"",
+    "가사 인식 \"하\"→AI \"아\"",
+    "가사 인식 \"으\"→AI \"양\"",
+    "5마디 코드 보완: C"
+   ],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    23,
+    16
+   ]
+  },
+  "errors": 0,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [],
+  "suspects": [
+   {
+    "index": 8,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/3개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (2/3)"
+   },
+   {
+    "index": 11,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/5개)"
+   },
+   {
+    "index": 11,
+    "why": "가사 자리 수가 다름 (2/5)"
+   },
+   {
+    "index": 11,
+    "why": "코드 C7 자리를 정확히 못 찾음"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 12) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_02_b2_blur.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 38,
+  "homrAlone": 70,
+  "seqOnly": 37,
+  "geoOcrOnly": 62,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 7,
+   "lyricPlaced": 56,
+   "chordTokens": 11,
+   "chordPlaced": 13,
+   "textFixes": [
+    "가사 확대 읽기 \"위\"→\"워\" (1번째 줄)",
+    "코드 \"B\"→\"Bb\"",
+    "코드 \"B\"→\"Bb\"",
+    "코드 인식이 놓친 F를 AI 위치로 채움 (1번째 줄)",
+    "코드 인식이 놓친 F를 AI 위치로 채움 (1번째 줄)",
+    "5마디 코드 보완: C/E"
+   ],
+   "problems": [
+    "1번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (15/17)",
+    "2번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (12/12)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    0,
+    0
+   ]
+  },
+  "errors": 9,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 7,
+   "코드": 1,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "12마디",
+    "expected": "12:bar-light-heavy",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "라",
+    "actual": "락"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "사",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 2절",
+    "expected": "시",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "랑",
+    "actual": "사"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 2절",
+    "expected": "니",
+    "actual": "시"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "(없음)",
+    "actual": "랑"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 2절",
+    "expected": "(없음)",
+    "actual": "니"
+   },
+   {
+    "cat": "코드",
+    "where": "4마디",
+    "expected": "(없음)",
+    "actual": "C/E"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 5,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 6,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 12,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/4개)"
+   },
+   {
+    "index": 1,
+    "why": "가사 자리 수가 다름 (3/4)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/3개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (2/3)"
+   },
+   {
+    "index": 4,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/5개)"
+   },
+   {
+    "index": 4,
+    "why": "가사 자리 수가 다름 (2/5)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/4개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (3/4)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 10) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_02_b3_shadow.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 22,
+  "homrAlone": 70,
+  "seqOnly": 7,
+  "geoOcrOnly": 24,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 49,
+   "lyricPlaced": 56,
+   "chordTokens": 13,
+   "chordPlaced": 13,
+   "textFixes": [
+    "가사 인식 \"오\"→AI \"워\"",
+    "가사 인식 \"상\"→AI \"사\"",
+    "가사 인식 \"눈\"→AI \"둔\"",
+    "가사 인식 \"고\"→AI \"에\"",
+    "가사 인식 \"게\"→AI \"께\"",
+    "가사 인식 \"읽\"→AI \"잃\"",
+    "가사 인식 \"이\"→AI \"은\"",
+    "가사 인식 \"이\"→AI \"으\"",
+    "가사 인식 \"유\"→AI \"인\"",
+    "가사 인식 \"음\"→AI \"움\"",
+    "가사 인식 \"하\"→AI \"아\"",
+    "가사 인식 \"으\"→AI \"양\""
+   ],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    24,
+    20
+   ]
+  },
+  "errors": 0,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [],
+  "suspects": [
+   {
+    "index": 11,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 12,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/3개)"
+   },
+   {
+    "index": 12,
+    "why": "가사 자리 수가 다름 (1/3)"
+   },
+   {
+    "index": 12,
+    "why": "코드 F 자리를 정확히 못 찾음"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 12) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_03_b1_rotate.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 90,
+  "homrAlone": 67,
+  "seqOnly": 41,
+  "geoOcrOnly": 17,
+  "geo": {
+   "systems": 3,
+   "lyricChars": 43,
+   "lyricPlaced": 47,
+   "chordTokens": 17,
+   "chordPlaced": 17,
+   "textFixes": [
+    "가사 인식 \"렵\"→AI \"럽\""
+   ],
+   "problems": [
+    "3번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (11/11)"
+   ],
+   "positionFixes": 1,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    16,
+    16,
+    4
+   ]
+  },
+  "errors": 3,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 3,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "어",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "서",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "렵",
+    "actual": "럽"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 0,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 1,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 2,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 3,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 4,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 5,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/6개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (5/6)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 16, AI 10) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_03_b2_blur.png",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 58,
+  "homrAlone": 67,
+  "seqOnly": 16,
+  "geoOcrOnly": 17,
+  "geo": {
+   "systems": 3,
+   "lyricChars": 41,
+   "lyricPlaced": 49,
+   "chordTokens": 12,
+   "chordPlaced": 12,
+   "textFixes": [
+    "코드 \"D/F‡\"→\"D/F#\"",
+    "4마디 코드 보완: A7",
+    "8마디 코드 보완: A",
+    "12마디 코드 보완: A7",
+    "13마디 코드 보완: A7",
+    "15마디 코드 보완: A7"
+   ],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    12,
+    14,
+    8
+   ]
+  },
+  "errors": 4,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 4,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "깊",
+    "actual": "길"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "(없음)",
+    "actual": "라"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "라",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "렵",
+    "actual": "럽"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/5개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (4/5)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/7개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (5/7)"
+   }
+  ],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_03_b3_shadow.jpg",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 1,
+  "aiAlone": 87,
+  "homrAlone": 67,
+  "seqOnly": 30,
+  "geoOcrOnly": 12,
+  "geo": {
+   "systems": 3,
+   "lyricChars": 48,
+   "lyricPlaced": 47,
+   "chordTokens": 17,
+   "chordPlaced": 17,
+   "textFixes": [
+    "가사 인식 \"낮\"→AI \"람\"",
+    "가사 인식 \"롬\"→AI \"어\"",
+    "가사 인식 \"물\"→AI \"와\"",
+    "3마디 코드 보완: A7"
+   ],
+   "problems": [
+    "2번째 줄 1절 가사 1글자 자리 없음"
+   ],
+   "positionFixes": 1,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    18,
+    18,
+    5
+   ]
+  },
+  "errors": 7,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 6,
+   "코드": 1,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "바",
+    "actual": "람"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "람",
+    "actual": "불"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "불",
+    "actual": "어"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "어",
+    "actual": "와"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 1절",
+    "expected": "와",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "16마디 1절",
+    "expected": "해",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "3마디",
+    "expected": "(없음)",
+    "actual": "A7"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 13,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/5개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (4/5)"
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/2개)"
+   },
+   {
+    "index": 4,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/4개)"
+   },
+   {
+    "index": 4,
+    "why": "가사 자리 수가 다름 (1/4)"
+   },
+   {
+    "index": 5,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/2개)"
+   },
+   {
+    "index": 5,
+    "why": "가사 자리 수가 다름 (5/2)"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (6개/5개)"
+   },
+   {
+    "index": 6,
+    "why": "가사 자리 수가 다름 (6/5)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/7개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (5/7)"
+   },
+   {
+    "index": 15,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/3개)"
+   },
+   {
+    "index": 15,
+    "why": "가사 자리 수가 다름 (1/3)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 16, AI 15) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_04_b1_rotate.jpg",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 0,
+  "aiAlone": 46,
+  "homrAlone": 50,
+  "seqOnly": 14,
+  "geoOcrOnly": 3,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 34,
+   "lyricPlaced": 30,
+   "chordTokens": 14,
+   "chordPlaced": 14,
+   "textFixes": [],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    17,
+    11
+   ]
+  },
+  "errors": 1,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 1,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "물",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/4개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (5/4)"
+   },
+   {
+    "index": 5,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/4개)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/5개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (4/5)"
+   },
+   {
+    "index": 7,
+    "why": "코드 G7 자리를 정확히 못 찾음"
+   }
+  ],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_04_b2_blur.png",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 0,
+  "aiAlone": 70,
+  "homrAlone": 46,
+  "seqOnly": 34,
+  "geoOcrOnly": 27,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 24,
+   "lyricPlaced": 25,
+   "chordTokens": 13,
+   "chordPlaced": 12,
+   "textFixes": [
+    "가사 인식 \"밝\"→AI \"밤\"",
+    "코드 \"B\"→\"Bb\"",
+    "4마디 코드 보완: A7",
+    "8마디 코드 보완: Fm"
+   ],
+   "problems": [
+    "2번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (7/11)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    14,
+    4
+   ]
+  },
+  "errors": 22,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 12,
+   "코드": 3,
+   "코드 위치": 2,
+   "음표 빠짐·추가": 1,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 4
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "7마디",
+    "expected": "7:ending-1-stop",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "반복·기호",
+    "where": "8마디",
+    "expected": "(없음)",
+    "actual": "8:repeat-backward"
+   },
+   {
+    "cat": "반복·기호",
+    "where": "8마디",
+    "expected": "(없음)",
+    "actual": "8:ending-1-stop"
+   },
+   {
+    "cat": "반복·기호",
+    "where": "8마디",
+    "expected": "(없음)",
+    "actual": "8:bar-light-heavy"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "밝",
+    "actual": "밤"
+   },
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "물",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "음표 빠짐·추가",
+    "where": "6마디",
+    "expected": "D5 2박",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "하",
+    "actual": "며"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "며",
+    "actual": "춤"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "춤",
+    "actual": "추"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "추",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "네",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "주",
+    "actual": "네"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "를",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "높",
+    "actual": "주"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "여",
+    "actual": "를"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "라",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "5마디",
+    "expected": "C",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "5마디",
+    "expected": "5마디 3박",
+    "actual": "4마디 4박"
+   },
+   {
+    "cat": "코드",
+    "where": "6마디",
+    "expected": "Dm",
+    "actual": "C"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 4,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 5,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/4개)"
+   },
+   {
+    "index": 1,
+    "why": "가사 자리 수가 다름 (3/4)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/4개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (5/4)"
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/6개)"
+   },
+   {
+    "index": 3,
+    "why": "가사 자리 수가 다름 (3/6)"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/1개)"
+   },
+   {
+    "index": 6,
+    "why": "가사 자리 수가 다름 (4/1)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/5개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (4/5)"
+   },
+   {
+    "index": 8,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/4개)"
+   },
+   {
+    "index": 8,
+    "why": "가사 자리 수가 다름 (1/4)"
+   },
+   {
+    "index": 8,
+    "why": "코드 G7 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 8,
+    "why": "코드 C 자리를 정확히 못 찾음"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 9, AI 7) — 정렬해서 합침",
+   "7번째 마디 도돌이표 판단이 서로 다름"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_04_b3_shadow.jpg",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 1,
+  "aiAlone": 41,
+  "homrAlone": 46,
+  "seqOnly": 18,
+  "geoOcrOnly": 0,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 37,
+   "lyricPlaced": 24,
+   "chordTokens": 14,
+   "chordPlaced": 14,
+   "textFixes": [],
+   "problems": [],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "lyricCharsBySys": [
+    19,
+    12
+   ]
+  },
+  "errors": 7,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 7,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "만",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "춤",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "추",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "네",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "를",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "9마디 1절",
+    "expected": "라",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (5개/5개)"
+   },
+   {
+    "index": 4,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/3개)"
+   },
+   {
+    "index": 4,
+    "why": "가사 자리 수가 다름 (4/3)"
+   },
+   {
+    "index": 5,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/2개)"
+   },
+   {
+    "index": 5,
+    "why": "가사 자리 수가 다름 (3/2)"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/1개)"
+   },
+   {
+    "index": 6,
+    "why": "가사 자리 수가 다름 (4/1)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/3개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (4/3)"
+   },
+   {
+    "index": 8,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/0개)"
+   }
+  ],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_05_b1_rotate.jpg",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 5,
+  "aiAlone": 70,
+  "homrAlone": 58,
+  "seqOnly": 32,
+  "geoOcrOnly": 26,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 30,
+   "lyricPlaced": 25,
+   "chordTokens": 15,
+   "chordPlaced": 15,
+   "textFixes": [
+    "가사 인식 \"을\"→AI \"올\"",
+    "가사 인식 \"를\"→AI \"어\"",
+    "가사 인식 \"를\"→AI \"경\"",
+    "코드 \"Fine\"→\"Eb\"",
+    "1마디 코드 보완: Eb",
+    "2마디 코드 보완: Ab/C"
+   ],
+   "problems": [
+    "2번째 줄 1절 가사 1글자 자리 없음"
+   ],
+   "positionFixes": 5,
+   "rowMode": "height",
+   "lyricCharsBySys": [
+    13,
+    10
+   ]
+  },
+  "errors": 22,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 16,
+   "코드": 2,
+   "코드 위치": 4,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "가",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "득",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "지",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "는",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "노",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "래",
+    "actual": "는"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 1절",
+    "expected": "함",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "10마디 1절",
+    "expected": "께",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "손",
+    "actual": "께"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "들",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "11마디 1절",
+    "expected": "어",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "주",
+    "actual": "어"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "를",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "경",
+    "actual": "주"
+   },
+   {
+    "cat": "가사",
+    "where": "12마디 1절",
+    "expected": "배",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "13마디 1절",
+    "expected": "해",
+    "actual": "경"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "4마디",
+    "expected": "4마디 1박",
+    "actual": "4마디 3박"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "4마디",
+    "expected": "4마디 3박",
+    "actual": "4마디 4박"
+   },
+   {
+    "cat": "코드",
+    "where": "10마디",
+    "expected": "Bb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "11마디",
+    "expected": "11마디 1박",
+    "actual": "11마디 2.5박"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/3개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (4/3)"
+   },
+   {
+    "index": 5,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/1개)"
+   },
+   {
+    "index": 5,
+    "why": "가사 자리 수가 다름 (3/1)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/0개)"
+   },
+   {
+    "index": 9,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/1개)"
+   },
+   {
+    "index": 9,
+    "why": "가사 자리 수가 다름 (2/1)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/4개)"
+   },
+   {
+    "index": 11,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/2개)"
+   },
+   {
+    "index": 11,
+    "why": "가사 자리 수가 다름 (4/2)"
+   },
+   {
+    "index": 12,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/0개)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 14) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_05_b2_blur.png",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 14,
+  "aiAlone": 70,
+  "homrAlone": 58,
+  "seqOnly": 45,
+  "geoOcrOnly": 35,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 24,
+   "lyricPlaced": 20,
+   "chordTokens": 14,
+   "chordPlaced": 12,
+   "textFixes": [
+    "가사 인식 \"폭\"→AI \"하\"",
+    "가사 인식 \"록\"→AI \"높\"",
+    "가사 인식 \"리\"→AI \"라\"",
+    "가사 인식 \"가\"→AI \"는\"",
+    "가사 인식 \"지\"→AI \"찬\"",
+    "가사 인식 \"는\"→AI \"리\"",
+    "가사 인식 \"노\"→AI \"가\"",
+    "가사 인식 \"래\"→AI \"득\"",
+    "가사 인식 \"우\"→AI \"퍼\"",
+    "가사 인식 \"리\"→AI \"는\"",
+    "코드 \"E\"→\"Eb\"",
+    "코드 \"Bisus4B\"→\"Bb\"",
+    "코드 \"Bi7\"→\"Bb7\"",
+    "코드 \"E\"→\"Eb\"",
+    "코드 \"B\"→\"Bb\"",
+    "코드 \"B\"→\"Bb\"",
+    "코드 \"B7\"→\"Bb7\"",
+    "2마디 코드 보완: Ab/C",
+    "9마디 코드 보완: Bb7"
+   ],
+   "problems": [
+    "2번째 줄 1절 가사 2글자 자리 없음"
+   ],
+   "positionFixes": 3,
+   "rowMode": "height",
+   "lyricCharsBySys": [
+    9,
+    8
+   ]
+  },
+  "errors": 37,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 29,
+   "코드": 5,
+   "코드 위치": 2,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "13마디",
+    "expected": "(없음)",
+    "actual": "13:repeat-backward"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "하",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "늘",
+    "actual": "하"
+   },
+   {
+    "cat": "가사",
+    "where": "1마디 1절",
+    "expected": "이",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "올",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "라",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "가",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "는",
+    "actual": "올"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "찬",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 1절",
+    "expected": "양",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "4마디 1절",
+    "expected": "소",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "리",
+    "actual": "라"
+   },
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "온",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "땅",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "5마디 1절",
+    "expected": "가",
+    "actual": "는"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "득",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "퍼",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "지",
+    "actual": "찬"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "는",
+    "actual": "리"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "노",
+    "actual": "가"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 2,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 3,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 4,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 0,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/2개)"
+   },
+   {
+    "index": 0,
+    "why": "가사 자리 수가 다름 (4/2)"
+   },
+   {
+    "index": 5,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   },
+   {
+    "index": 5,
+    "why": "코드 Bbsus4 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 5,
+    "why": "코드 Bb 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/2개)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/2개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (1/2)"
+   },
+   {
+    "index": 8,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/2개)"
+   },
+   {
+    "index": 8,
+    "why": "가사 자리 수가 다름 (4/2)"
+   },
+   {
+    "index": 9,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/3개)"
+   },
+   {
+    "index": 9,
+    "why": "가사 자리 수가 다름 (2/3)"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/2개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (4/2)"
+   },
+   {
+    "index": 12,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/1개)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 10) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_05_b3_shadow.jpg",
+  "model": "gemini-3.5-flash-lite",
+  "dropped": 0,
+  "aiAlone": 32,
+  "homrAlone": 58,
+  "seqOnly": 1,
+  "geoOcrOnly": 0,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 43,
+   "lyricPlaced": 36,
+   "chordTokens": 15,
+   "chordPlaced": 15,
+   "textFixes": [
+    "코드 \"Fine\"→\"Ab\"",
+    "4마디 코드 보완: Bbsus4, Bb",
+    "5마디 코드 보완: Ab"
+   ],
+   "problems": [],
+   "positionFixes": 5,
+   "rowMode": "height",
+   "lyricCharsBySys": [
+    18,
+    18
+   ]
+  },
+  "errors": 2,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 0,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 1,
+   "코드 위치": 1,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "코드",
+    "where": "8마디",
+    "expected": "Eb",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "9마디",
+    "expected": "9마디 1박",
+    "actual": "8마디 1박"
+   }
+  ],
+  "suspects": [],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ }
+]

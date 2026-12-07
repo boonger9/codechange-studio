@@ -1,0 +1,699 @@
+[
+ {
+  "sheet": "answer_01_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 16,
+  "homrAlone": 40,
+  "seqOnly": 2,
+  "geoOcrOnly": 8,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 26,
+   "lyricPlaced": 24,
+   "chordTokens": 12,
+   "chordPlaced": 12,
+   "textFixes": [
+    "코드 \"DF*\"→\"D/F#\"",
+    "코드 \"A.m7\"→\"Am7\"",
+    "1마디 코드 보완: G"
+   ],
+   "problems": [
+    "2번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (5/5)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "tiesBroken": 0,
+   "lyricCharsBySys": [
+    19,
+    0
+   ]
+  },
+  "errors": 2,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 1,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 0,
+   "코드": 0,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "4마디",
+    "expected": "(없음)",
+    "actual": "4:bar-light-light"
+   },
+   {
+    "cat": "길이",
+    "where": "2마디",
+    "expected": "D5 2박",
+    "actual": "D5 1박"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (1개→1개)",
+    "replaced": true
+   }
+  ],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_02_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 48,
+  "homrAlone": 71,
+  "seqOnly": 39,
+  "geoOcrOnly": 50,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 28,
+   "lyricPlaced": 56,
+   "chordTokens": 8,
+   "chordPlaced": 8,
+   "textFixes": [
+    "가사 인식 \"예\"→AI \"혜\"",
+    "가사 인식 \"문\"→AI \"둔\"",
+    "가사 인식 \"보\"→AI \"잃\"",
+    "가사 인식 \"이\"→AI \"으\"",
+    "가사 인식 \"유\"→AI \"인\"",
+    "가사 인식 \"으\"→AI \"양\"",
+    "가사 인식 \"행\"→AI \"해\"",
+    "코드 \"FiA\"→\"F/A\"",
+    "코드 \"CE\"→\"C/E\"",
+    "코드 \"B\"→\"Bb\"",
+    "2마디 코드 보완: F, F",
+    "3마디 코드 보완: Bb",
+    "8마디 코드 보완: F"
+   ],
+   "problems": [
+    "1번째 줄 가사 \"라\"/\"락\" 판단 불확실"
+   ],
+   "positionFixes": 0,
+   "rowMode": "order",
+   "tiesBroken": 0,
+   "lyricCharsBySys": [
+    8,
+    13
+   ]
+  },
+  "errors": 10,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 1,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 5,
+   "코드": 1,
+   "코드 위치": 2,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "12마디",
+    "expected": "12:bar-light-heavy",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "길이",
+    "where": "4마디",
+    "expected": "C4 2박",
+    "actual": "C4 1박"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 1절",
+    "expected": "(없음)",
+    "actual": "길"
+   },
+   {
+    "cat": "가사",
+    "where": "6마디 2절",
+    "expected": "(없음)",
+    "actual": "두"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "길",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 2절",
+    "expected": "두",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 2절",
+    "expected": "려",
+    "actual": "러"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "2마디",
+    "expected": "2마디 1박",
+    "actual": "1마디 3.5박"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "3마디",
+    "expected": "3마디 1박",
+    "actual": "2마디 3박"
+   },
+   {
+    "cat": "코드",
+    "where": "5마디",
+    "expected": "F",
+    "actual": "(없음)"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 4,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 5,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 12,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/3개)"
+   },
+   {
+    "index": 2,
+    "why": "가사 자리 수가 다름 (2/3)"
+   },
+   {
+    "index": 2,
+    "why": "코드 F/A 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/3개)"
+   },
+   {
+    "index": 3,
+    "why": "가사 자리 수가 다름 (2/3)"
+   },
+   {
+    "index": 6,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/4개)"
+   },
+   {
+    "index": 6,
+    "why": "가사 자리 수가 다름 (3/4)"
+   },
+   {
+    "index": 6,
+    "why": "코드 C/E 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/3개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (1/3)"
+   },
+   {
+    "index": 7,
+    "why": "코드 F 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 10,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/4개)"
+   },
+   {
+    "index": 10,
+    "why": "가사 자리 수가 다름 (3/4)"
+   }
+  ],
+  "notes": [
+   "박자표 불일치 (음표 프로그램 3/4, AI 4/4)",
+   "마디 수 불일치 (음표 프로그램 13, AI 10) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_03_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 69,
+  "homrAlone": 69,
+  "seqOnly": 42,
+  "geoOcrOnly": 9,
+  "geo": {
+   "systems": 3,
+   "lyricChars": 54,
+   "lyricPlaced": 48,
+   "chordTokens": 13,
+   "chordPlaced": 13,
+   "textFixes": [
+    "1번째 줄 1절: 전체 읽기 11글자 → 가사만 읽기로 18글자 보충",
+    "가사 인식 \"값\"→AI \"깊\"",
+    "가사 다수결 \"로\"→\"지\" (2번째 줄)",
+    "가사 다수결 \"주\"→\"않\" (2번째 줄)",
+    "가사 다수결 \"님\"→\"은\" (2번째 줄)",
+    "가사 다수결 \"따\"→\"것\" (2번째 줄)",
+    "가사 다수결 \"라\"→\"은\" (2번째 줄)",
+    "가사 다수결 \"가\"→\"주\" (2번째 줄)",
+    "2번째 줄 1절: 전체 읽기 7글자 → 가사만 읽기로 20글자 보충",
+    "가사 인식 \"가\"→AI \"네\"",
+    "가사 인식 \"투\"→AI \"두\"",
+    "가사 인식 \"럽\"→AI \"렵\"",
+    "코드 \"D/1\"→\"D\"",
+    "1마디 코드 보완: D",
+    "2마디 코드 보완: Bm7",
+    "3마디 코드 보완: Gmaj7",
+    "8마디 코드 보완: A7"
+   ],
+   "problems": [
+    "2번째 줄 가사 \"기\"/\"렵\" 판단 불확실",
+    "2번째 줄 1절 가사 1글자 자리 없음"
+   ],
+   "positionFixes": 4,
+   "rowMode": "order",
+   "tiesBroken": 0,
+   "lyricCharsBySys": [
+    18,
+    19,
+    10
+   ]
+  },
+  "errors": 6,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 2,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 2,
+   "코드": 2,
+   "코드 위치": 0,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "길이",
+    "where": "2마디",
+    "expected": "B4 2박",
+    "actual": "B4 1박"
+   },
+   {
+    "cat": "길이",
+    "where": "5마디",
+    "expected": "E4 2박",
+    "actual": "E4 1박"
+   },
+   {
+    "cat": "가사",
+    "where": "7마디 1절",
+    "expected": "가",
+    "actual": "네"
+   },
+   {
+    "cat": "가사",
+    "where": "8마디 1절",
+    "expected": "네",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드",
+    "where": "6마디",
+    "expected": "D/F#",
+    "actual": "D"
+   },
+   {
+    "cat": "코드",
+    "where": "8마디",
+    "expected": "A",
+    "actual": "A7"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 3,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 4,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 5,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 6,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 8,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 10,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   },
+   {
+    "index": 9,
+    "why": "가사 자리 수가 다름 (2/1)"
+   },
+   {
+    "index": 11,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/6개)"
+   },
+   {
+    "index": 11,
+    "why": "가사 자리 수가 다름 (3/6)"
+   },
+   {
+    "index": 12,
+    "why": "가사 자리 수가 다름 (3/4)"
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 16, AI 10) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_04_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 30,
+  "homrAlone": 52,
+  "seqOnly": 9,
+  "geoOcrOnly": 24,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 13,
+   "lyricPlaced": 31,
+   "chordTokens": 3,
+   "chordPlaced": 11,
+   "textFixes": [
+    "가사 확대 읽기 \"오\"→\"외\" (1번째 줄)",
+    "가사 확대 읽기 \"는\"→\"론\" (1번째 줄)",
+    "가사 확대 읽기 \"빛\"→\"땅\" (1번째 줄)",
+    "가사 확대 읽기 \"다\"→\"니\" (1번째 줄)",
+    "가사 다수결 \"클\"→\"를\" (2번째 줄)",
+    "가사 인식 \"충\"→AI \"춤\"",
+    "6마디 코드 보완: Fm",
+    "7마디 코드 보완: G7",
+    "8마디 코드 보완: Bb"
+   ],
+   "problems": [
+    "1번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (16/19)"
+   ],
+   "positionFixes": 0,
+   "rowMode": "height",
+   "tiesBroken": 0,
+   "lyricCharsBySys": [
+    1,
+    12
+   ]
+  },
+  "errors": 6,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 2,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 2,
+   "코드": 1,
+   "코드 위치": 1,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 0
+  },
+  "details": [
+   {
+    "cat": "길이",
+    "where": "1마디",
+    "expected": "C5 1박",
+    "actual": "C5 2박"
+   },
+   {
+    "cat": "길이",
+    "where": "2마디",
+    "expected": "B4 1박",
+    "actual": "B4 2박"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "와",
+    "actual": "외"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "온",
+    "actual": "론"
+   },
+   {
+    "cat": "코드",
+    "where": "2마디",
+    "expected": "E7",
+    "actual": "F7"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "3마디",
+    "expected": "3마디 3박",
+    "actual": "3마디 2.5박"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 0,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/4개)"
+   },
+   {
+    "index": 1,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (3개/3개)"
+   }
+  ],
+  "notes": [],
+  "calls": 0,
+  "seconds": 0
+ },
+ {
+  "sheet": "answer_05_photo.jpg",
+  "model": "gemini-3.6-flash",
+  "dropped": 0,
+  "aiAlone": 50,
+  "homrAlone": 61,
+  "seqOnly": 17,
+  "geoOcrOnly": 33,
+  "geo": {
+   "systems": 2,
+   "lyricChars": 16,
+   "lyricPlaced": 36,
+   "chordTokens": 7,
+   "chordPlaced": 11,
+   "textFixes": [
+    "가사 확대 읽기 \"올\"→\"울\" (1번째 줄)",
+    "가사 인식 \"투\"→AI \"두\"",
+    "가사 인식 \"벨\"→AI \"배\"",
+    "코드 \"A\"→\"Ab/C\"",
+    "코드 \"B\"→\"Bbsus4\"",
+    "코드 \"B\"→\"Bb\"",
+    "코드 \"Fine\"\"→\"F7\"",
+    "코드 \"Fine\"→\"Bb7\"",
+    "코드 인식이 놓친 Eb를 AI 위치로 채움 (1번째 줄)",
+    "코드 인식이 놓친 Fm7를 AI 위치로 채움 (1번째 줄)",
+    "코드 인식이 놓친 Ab를 AI 위치로 채움 (1번째 줄)",
+    "코드 인식이 놓친 Eb/G를 AI 위치로 채움 (1번째 줄)",
+    "9마디 코드 보완: Ab",
+    "11마디 코드 보완: Gm7, Cm",
+    "12마디 코드 보완: F7, Bb"
+   ],
+   "problems": [
+    "1번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (16/18)"
+   ],
+   "positionFixes": 3,
+   "rowMode": "order",
+   "tiesBroken": 0,
+   "lyricCharsBySys": [
+    0,
+    16
+   ]
+  },
+  "errors": 12,
+  "byCategory": {
+   "음높이": 0,
+   "길이": 2,
+   "쉼표": 0,
+   "붙임줄": 0,
+   "가사": 3,
+   "코드": 5,
+   "코드 위치": 1,
+   "음표 빠짐·추가": 0,
+   "조표·박자표": 0,
+   "마디 수": 0,
+   "반복·기호": 1
+  },
+  "details": [
+   {
+    "cat": "반복·기호",
+    "where": "3마디",
+    "expected": "3:segno",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "가사",
+    "where": "2마디 1절",
+    "expected": "올",
+    "actual": "울"
+   },
+   {
+    "cat": "길이",
+    "where": "3마디",
+    "expected": "G5 1박",
+    "actual": "G5 2박"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "라",
+    "actual": "리"
+   },
+   {
+    "cat": "가사",
+    "where": "3마디 1절",
+    "expected": "가",
+    "actual": "기"
+   },
+   {
+    "cat": "길이",
+    "where": "3마디",
+    "expected": "Ab5 1박",
+    "actual": "Ab5 2박"
+   },
+   {
+    "cat": "코드",
+    "where": "3마디",
+    "expected": "Cm7",
+    "actual": "(없음)"
+   },
+   {
+    "cat": "코드 위치",
+    "where": "4마디",
+    "expected": "4마디 1박",
+    "actual": "3마디 4박"
+   },
+   {
+    "cat": "코드",
+    "where": "4마디",
+    "expected": "(없음)",
+    "actual": "Gm7"
+   },
+   {
+    "cat": "코드",
+    "where": "4마디",
+    "expected": "Bb",
+    "actual": "Cm"
+   },
+   {
+    "cat": "코드",
+    "where": "7마디",
+    "expected": "Bb7",
+    "actual": "Bb"
+   },
+   {
+    "cat": "코드",
+    "where": "8마디",
+    "expected": "Eb",
+    "actual": "F7"
+   }
+  ],
+  "suspects": [
+   {
+    "index": 6,
+    "why": "AI가 읽은 마디와 짝을 찾지 못함 (가사·코드 없음)"
+   },
+   {
+    "index": 0,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/3개)"
+   },
+   {
+    "index": 0,
+    "why": "가사 자리 수가 다름 (4/3)"
+   },
+   {
+    "index": 2,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (4개/4개)"
+   },
+   {
+    "index": 3,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (2개/1개)"
+   },
+   {
+    "index": 3,
+    "why": "가사 자리 수가 다름 (2/1)"
+   },
+   {
+    "index": 7,
+    "why": "음표 프로그램과 AI의 음표 수·길이가 다름 (1개/3개)"
+   },
+   {
+    "index": 7,
+    "why": "가사 자리 수가 다름 (1/3)"
+   },
+   {
+    "index": 7,
+    "why": "코드 Eb 자리를 정확히 못 찾음"
+   },
+   {
+    "index": 9,
+    "why": "음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (2개→2개)",
+    "replaced": true
+   }
+  ],
+  "notes": [
+   "마디 수 불일치 (음표 프로그램 13, AI 12) — 정렬해서 합침"
+  ],
+  "calls": 0,
+  "seconds": 0
+ }
+]
