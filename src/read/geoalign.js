@@ -454,6 +454,24 @@ export function geoAttach(omr, pos, ocr, ai = null) {
         for (const [c, idx] of placed) { slots[idx].lyricX0 = c.x0; slots[idx].lyricY = c.cy; }
       }
     });
+    // 글자 인식이 행을 못 찾은 절(일부 마디에만 있는 2절 등)은 AI 가사만 읽기로: 1절과 글자가 가장 많이 겹치는 자리부터 차례대로
+    // (2026-12-07 열어주소서 13마디 '주님말씀들을수')
+    const lr = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ai.lyricsReads[si] || [] : [];
+    for (let vi = rows.length; vi < lr.length; vi++) {
+      const syl = (lr[vi] || []).map((x) => String(x).trim()).filter(Boolean);
+      if (!syl.length || syl.length > slots.length) continue;
+      const v1 = slots.map((sl) => (sl.it.lyrics || [])[0] || '');
+      let best = -1, bestScore = -1;
+      for (let st = 0; st + syl.length <= slots.length; st++) {
+        let sc = 0;
+        for (let j = 0; j < syl.length; j++) if (v1[st + j] && v1[st + j] === syl[j]) sc++;
+        if (v1[st] === syl[0]) sc += 0.5; // 같은 글자로 시작하는 자리 우선
+        if (sc > bestScore) { bestScore = sc; best = st; }
+      }
+      if (best < 0 || bestScore < Math.max(1, syl.length * 0.2)) { report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 자리를 못 정해 가사 ${syl.length}글자 뺌`); continue; }
+      syl.forEach((t, j) => { slots[best + j].it.lyrics[vi] = t; report.lyricPlaced++; });
+      report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식 행 없이 AI 가사 ${syl.length}글자를 1절과 맞춰 배치`);
+    }
   });
   for (const e of events) if (e.it.lyrics) e.it.lyrics = Array.from(e.it.lyrics, (x) => x || '');
 
