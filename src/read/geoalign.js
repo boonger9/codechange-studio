@@ -302,7 +302,8 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       const firstInMeasure = (j) => j === 0 || slots0[j].mi !== slots0[j - 1].mi;
       for (let vi = 0; vi < 8; vi++) {
         const a1 = aiSys.map((a) => ((a.lyrics || [])[vi] || '').trim());
-        if (!a1.some(Boolean)) break;
+        const hasSecond = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length && ((ai.lyricsReads[si] || [])[vi] || []).some((x) => String(x).trim());
+        if (!a1.some(Boolean) && !hasSecond) break; // 음표 읽기에 없는 절도 가사 확대 읽기에 있으면 살림
         // 음표별 AI 글자 (짝 없는 음표는 undefined, 멜리스마는 '')
         const slotAi = slots0.map(() => undefined);
         for (const [a, e] of matched) slotAi[slots0.indexOf(e)] = a1[aiSys.indexOf(a)];
@@ -414,6 +415,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
         let anchors = ap.filter(([a, c]) => a && c).map(([a, c]) => ({ ai: a.i, slot: placed.get(c), x: c.cx, same: a.t === c.t }));
         // 순서가 꼬인 말뚝 제거
         anchors = anchors.filter((a, i, arr) => i === 0 || (a.slot > arr[i - 1].slot && a.ai > arr[i - 1].ai));
+        // 글자가 다른 말뚝은 그 행의 말뚝 대부분이 글자까지 맞을 때만 믿음 — 엉뚱하게 읽은 손글씨 행(국·롬·크)이 가사를 밀어냄
+        // (2026-12-07 나는 아네 1~2절)
+        const sameShare = anchors.length ? anchors.filter((a) => a.same).length / anchors.length : 0;
+        if (sameShare < 0.15) {
+          const dropped = anchors.filter((a) => !a.same).length;
+          if (dropped) report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식이 AI 가사와 거의 안 맞아 말뚝 ${dropped}개 버림`);
+          anchors = anchors.filter((a) => a.same);
+        }
         for (const a of anchors) { if (!a.same) report.textFixes.push(`가사 인식 "${row.cs.find((c) => placed.get(c) === a.slot)?.t}"→AI "${aiSyl[a.ai]}"`); text[a.slot] = aiSyl[a.ai]; }
         const step = gap;
         // (다) 말뚝 사이 채우기
