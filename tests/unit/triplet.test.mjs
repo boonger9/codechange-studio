@@ -22,3 +22,9 @@ test('셋잇단 마디: 박자 맞음, 다시 읽어도 같음', () => {
   const back = musicXmlToSheet(new DOMParser().parseFromString(r.xml, 'text/xml'));
   assert.deepEqual(back.measures[0].items.map((x) => x.dur), ['h', '8t', '8t', '8t', 'qt', '8t']);
 });
+
+import { parseChordSymbol } from '../../src/core/chord.js';
+test('코드 표기 여러 가지', () => {
+  const m = { 'F#o': 'F#dim', 'B°7': 'Bdim7', 'C+7': 'Caug7', 'FM7': 'Fmaj7', 'F△7': 'Fmaj7', 'Bø': 'Bm7b5', 'Csus': 'Csus4', 'C(add9)': 'Cadd9', 'C7sus4': 'C7sus4', 'B♭M7': 'Bbmaj7' };
+  for (const [k, v] of Object.entries(m)) assert.equal(parseChordSymbol(k).symbol, v, k);
+});
