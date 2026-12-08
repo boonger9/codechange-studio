@@ -14,7 +14,7 @@ def make_engine():
         try:
             # 글자 찾기(Det) 모델도 고정: 2026-12-08 RapidOCR가 기본 찾기 모델을 v6로 바꾸자 손글씨 악보 가사 94→43글자로 떨어짐
             eng = RapidOCR(params={"Rec.lang_type": LangRec.KOREAN, "Rec.ocr_version": ver, "Rec.model_type": ModelType.MOBILE,
-                                   "Det.ocr_version": OCRVersion.PPOCRV5})
+                                   "Det.ocr_version": OCRVersion.PPOCRV5, "Det.model_type": ModelType.MOBILE})
             return eng, ver.value
         except Exception as e:  # 모델이 없으면 다음 버전
             print(f"한국어 모델 {ver.value} 준비 실패: {e}", file=sys.stderr)
