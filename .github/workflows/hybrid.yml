@@ -31,7 +31,7 @@ jobs:
           mkdir -p ~/.fonts && curl -sfL -o ~/.fonts/Leipzig.otf https://raw.githubusercontent.com/rism-digital/leipzig/main/Leipzig.otf && fc-cache -f >/dev/null
       - name: homr 설치·실행
         run: |
-          python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" onnxruntime
+          python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git@e7195088105cc9329acf62d7ef5d226953dc1f95" "rapidocr==3.10.0" onnxruntime
           mkdir -p out/homr
           node tools/deskew.mjs out/homr $(ls $SHEETS/*.png $SHEETS/*.jpg 2>/dev/null)
           for f in out/homr/*.png out/homr/*.jpg; do [ -f "$f" ] || continue

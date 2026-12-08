@@ -29,12 +29,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/v-homr
-          key: homr-venv-v1-${{ runner.os }}
+          key: homr-venv-v2-e719508-${{ runner.os }}
       - if: steps.check.outputs.need_read == 'true'
         name: 악보 인식 프로그램 준비
         run: |
           sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1 || true
-          if [ ! -x /tmp/v-homr/bin/homr ]; then python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git" onnxruntime; fi
+          if [ ! -x /tmp/v-homr/bin/homr ]; then python -m venv /tmp/v-homr && /tmp/v-homr/bin/pip install -q "git+https://github.com/liebharc/homr.git@e7195088105cc9329acf62d7ef5d226953dc1f95" "rapidocr==3.10.0" onnxruntime; fi
       - if: steps.check.outputs.has_jobs == 'true'
         name: 처리
         env:
