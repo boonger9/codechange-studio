@@ -54,6 +54,7 @@ jobs:
           [ "${{ github.event.inputs.use_cache }}" = "yes" ] && A="$A --use-cache"
           [ "${{ github.event.inputs.no_lite }}" = "yes" ] && A="$A --no-lite"
           [ "${{ github.event.inputs.no_ai }}" = "yes" ] && unset GEMINI_API_KEY
+          AD="tests/answers/$(basename ${{ github.event.inputs.sheets }})"; [ -d "$AD" ] && A="$A --answers $AD"
           node tools/hybrid.mjs $A
       - name: 결과 저장
         if: always()
