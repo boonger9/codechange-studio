@@ -188,6 +188,15 @@ export function mergeSheets(omr, ai) {
         om.items = structuredClone((am.items || []).filter((it) => it.chord === undefined));
         for (const it of om.items) if (isNote(it)) it.lyrics = [];
         suspects.push({ index: oi, why: `음표 프로그램이 이 마디 박자를 틀리게 읽어 AI 읽기로 대체 (${oNotes}개→${aNotes}개)`, replaced: true });
+      } else if (oLen !== full && aLen === full && Math.abs((ai.measures || []).length - out.measures.length) <= 1 && (() => {
+        // 길이만 옮겨 심기: 음·쉼표 순서가 똑같으면 AI의 길이 + 음표 프로그램의 음높이
+        // (2026-12-09 열어주소서: homr는 음높이가 맞고 점4분음표를 4분으로, AI는 길이가 맞고 음높이가 3도 틀림)
+        const oSeq = om.items.filter((it) => it.chord === undefined), aSeq = (am.items || []).filter((it) => it.chord === undefined);
+        return oSeq.length === aSeq.length && oSeq.every((it, k) => isNote(it) === isNote(aSeq[k]));
+      })()) {
+        const oSeq = om.items.filter((it) => it.chord === undefined), aSeq = (am.items || []).filter((it) => it.chord === undefined);
+        oSeq.forEach((it, k) => { if (isNote(it)) it.dur = aSeq[k].dur; else it.rest = aSeq[k].rest; });
+        suspects.push({ index: oi, why: '음표 프로그램이 이 마디 길이를 틀리게 읽어 AI의 길이로 바꿈(음높이는 그대로)', replaced: true });
       } else {
         suspects.push({ index: oi, why: `음표 프로그램과 AI의 음표 수·길이가 다름 (${oNotes}개/${aNotes}개)` });
       }
