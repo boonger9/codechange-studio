@@ -109,14 +109,19 @@ function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
   else if (ai._pairs) ms = ai._pairs.filter(([oi]) => omrMeasures.includes(oi)).map(([, a]) => ai.measures[a]);
   else return [];
   const out = [];
-  let tieOpen = false, chord = null;
-  for (const m of ms) for (const it of m.items || []) {
-    if (it.chord !== undefined) { chord = it.chord; continue; }
-    if (it.pos === undefined) { tieOpen = false; continue; }
-    if (!tieOpen) out.push({ ...it, _chord: chord });
-    chord = null;
-    tieOpen = !!it.tie && it.tie !== 'stop';
-  }
+  let tieOpen = false, chord = null, chordAtStart = false;
+  out.measureCount = ms.length;
+  ms.forEach((m, mk) => {
+    let seen = false;
+    for (const it of m.items || []) {
+      if (it.chord !== undefined) { chord = it.chord; chordAtStart = !seen; continue; }
+      seen = true;
+      if (it.pos === undefined) { tieOpen = false; continue; }
+      if (!tieOpen) out.push({ ...it, _chord: chord, _chordAtStart: chord !== null && chordAtStart, _mk: mk });
+      chord = null; chordAtStart = false;
+      tieOpen = !!it.tie && it.tie !== 'stop';
+    }
+  });
   return out;
 }
 
@@ -343,7 +348,15 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       // 코드: AI 코드가 붙은 음표 → 짝지은 homr 음표 (위치 인식이 없는 줄)
       // 1절 가사로 이어진 음표가 있으면 그것을, 없으면 박자·음높이 짝을 씀
       const noteSlot = new Map(matched.map(([a, e]) => [aiSys.indexOf(a), e]));
-      aiSys.forEach((a, ni) => { if (!a._chord) return; const e = lyricSlotOfAi.get(ni) || noteSlot.get(ni); if (e) e.chordFromAi = a._chord; });
+      // 마디 첫머리 코드는 짝지은 homr 마디의 첫 음으로 (음표 짝이 한 칸 밀려 앞 마디 끝에 붙는 일 막기, 2026-12-09)
+      const sysMs = systems[si].measures || [];
+      const firstNoteOf = (mi) => systems[si].events.find((e) => e.mi === mi && e.it.rest === undefined);
+      aiSys.forEach((a, ni) => {
+        if (!a._chord) return;
+        let e = lyricSlotOfAi.get(ni) || noteSlot.get(ni);
+        if (a._chordAtStart && aiSys.measureCount === sysMs.length) { const f = firstNoteOf(sysMs[a._mk]); if (f) e = f; }
+        if (e) e.chordFromAi = a._chord;
+      });
       report.problems.push(`${si + 1}번째 줄: 글자 위치 인식 없음 → AI 음표 짝짓기로 가사 배치 (${matched.length}/${slots0.length})`);
       return;
     }
@@ -541,8 +554,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const rest = toks.filter((t) => !viaLyric.has(t));
     const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.x0 - e.x) / gap + (t.x0 < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);
     const pairs = [...[...viaLyric.entries()], ...notePairs];
-    for (const [t, e] of pairs) {
-      if (!t || !e) continue;
+    const claimed = new Set(pairs.filter(([t, e]) => t && e).map(([, e]) => e));
+    for (const [t, e0] of pairs) {
+      if (!t || !e0) continue;
+      // 마디 첫 음 코드가 앞 마디 마지막 음에 붙는 일 막기: 다음 음이 다음 마디이고 코드 글자에 더 가까우면 그 음으로
+      // (2026-12-09 열어주소서·임재: 코드가 '13마디 4.5박'에 붙고 14마디 1박이 비는 일 5건)
+      let e = e0;
+      const k = evs.indexOf(e0), nx = k >= 0 ? evs[k + 1] : null;
+      if (nx && nx.mi !== e0.mi && nx.x !== null && !claimed.has(nx) && t.x0 >= (e0.x + nx.x) / 2 - (nx.x - e0.x) * 0.1) { e = nx; claimed.add(nx); report.chordBarFix = (report.chordBarFix || 0) + 1; }
       const name = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
       if (!CHORD_START.test(name)) continue;
       if (!inserts.has(e.it)) inserts.set(e.it, []);
