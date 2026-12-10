@@ -1,4 +1,5 @@
 // 위치 기반 연결: homr 음표 위치(imgpos) + RapidOCR 글자 위치 → 가사·코드를 바로 아래·위 음표에 붙임
+import { cleanSyllable } from './sheetjson.js';
 import { durTicks } from './sheetjson.js';
 import { parseChordSymbol } from '../core/chord.js';
 const isChord = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
@@ -101,13 +102,16 @@ function hangulCost(a, b) {
 }
 
 // AI가 읽은 이 줄의 음표들 (붙임줄 뒤 음표 제외, 바로 앞 코드 기억)
-function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
-  if (!ai) return [];
-  let ms;
+function aiMeasuresOfSystem(ai, si, nSys, omrMeasures) {
+  if (!ai) return null;
   const maxSys = Math.max(-1, ...ai.measures.map((m) => (m._sys === undefined ? -1 : m._sys)));
-  if (maxSys + 1 === nSys) ms = ai.measures.filter((m) => m._sys === si);
-  else if (ai._pairs) ms = ai._pairs.filter(([oi]) => omrMeasures.includes(oi)).map(([, a]) => ai.measures[a]);
-  else return [];
+  if (maxSys + 1 === nSys) return ai.measures.filter((m) => m._sys === si);
+  if (ai._pairs) return ai._pairs.filter(([oi]) => omrMeasures.includes(oi)).map(([, a]) => ai.measures[a]);
+  return null;
+}
+function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
+  const ms = aiMeasuresOfSystem(ai, si, nSys, omrMeasures);
+  if (!ms) return [];
   const out = [];
   let tieOpen = false, chord = null, chordAtStart = false;
   out.measureCount = ms.length;
@@ -344,6 +348,36 @@ export function geoAttach(omr, pos, ocr, ai = null) {
           continue;
         }
         for (const [a, e] of matched) { const t = a1[aiSys.indexOf(a)]; if (t) { e.it.lyrics[vi] = t; report.lyricPlaced++; } }
+      }
+      // 마디마다 음표 수가 AI와 같으면 그 마디 가사는 AI가 음표마다 적은 그대로 (줄 전체 짝짓기가 한 음 밀리는 것 방지)
+      // 붙임줄 끝·늘임(-) 음은 빈칸. (2026-12-10 열어주소서 5·8마디: '눈'이 셋째 음에, '서'가 G# 음에 붙음)
+      {
+        const ams = aiMeasuresOfSystem(ai, si, systems.length, systems[si].measures);
+        const sysMs = systems[si].measures || [];
+        const slotSet = new Set(slots0);
+        if (ams && ams.length === sysMs.length) {
+          let fixed = 0;
+          sysMs.forEach((mi, k) => {
+            const oN = systems[si].events.filter((e) => e.mi === mi && e.it.rest === undefined);
+            const aN = (ams[k].items || []).filter((it) => it.pos !== undefined);
+            if (!oN.length || oN.length !== aN.length) return;
+            if (!oN.every((e, j) => e.it.dur === aN[j].dur)) return; // 리듬까지 같을 때만 (AI 리듬이 틀리면 음표별 가사도 틀림)
+            const nV = Math.max(0, ...aN.map((a) => (a.lyrics || []).length));
+            for (let vi = 0; vi < nV; vi++) {
+              // AI에게서는 '어느 음에 글자가 있는지'만 가져오고, 글자 자체는 이미 고른 것(가사 확대 읽기와 맞춘 것)을 차례대로
+              const pattern = aN.map((a, j) => !!cleanSyllable((a.lyrics || [])[vi]) && slotSet.has(oN[j]));
+              const have = oN.filter((e) => slotSet.has(e)).map((e) => (e.it.lyrics || [])[vi] || '').filter(Boolean);
+              const want = pattern.filter(Boolean).length;
+              if (!want || want !== have.length) continue;
+              const cur = oN.map((e) => (e.it.lyrics || [])[vi] || '');
+              if (oN.every((e, j) => !!cur[j] === pattern[j])) continue; // 이미 같은 자리
+              let q = 0;
+              oN.forEach((e, j) => { if (!slotSet.has(e)) return; e.it.lyrics = e.it.lyrics || []; e.it.lyrics[vi] = pattern[j] ? have[q++] : ''; });
+              fixed++;
+            }
+          });
+          if (fixed) report.textFixes.push(`${si + 1}번째 줄: 음표 수가 같은 마디 ${fixed}곳은 AI가 음표마다 적은 가사 그대로`);
+        }
       }
       // 코드: AI 코드가 붙은 음표 → 짝지은 homr 음표 (위치 인식이 없는 줄)
       // 1절 가사로 이어진 음표가 있으면 그것을, 없으면 박자·음높이 짝을 씀
