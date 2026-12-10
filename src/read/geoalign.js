@@ -132,6 +132,41 @@ function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
 export function geoAttach(omr, pos, ocr, ai = null) {
   const sheet = structuredClone(omr);
   const report = { systems: 0, lyricChars: 0, lyricPlaced: 0, chordTokens: 0, chordPlaced: 0, textFixes: [], problems: [] };
+  // 일부 마디에만 있는 절(2절 등): 1절과 글자가 가장 많이 겹치는 자리부터. 붙임줄 끝 음까지 세어 글자 수가 마디(들)에
+  // 꼭 맞으면 그 붙임줄은 잘못 읽은 것 → 끊고 모든 음에 한 글자씩 (2026-12-10 열어주소서 13마디)
+  const placePartialVerse = (si, vi, syl, slots) => {
+    if (!syl.length || syl.length > slots.length) return false;
+    const v1 = slots.map((sl) => (sl.it.lyrics || [])[0] || '');
+    let best = -1, bestScore = -1;
+    for (let st = 0; st + syl.length <= slots.length; st++) {
+      let sc = 0;
+      for (let j = 0; j < syl.length; j++) if (v1[st + j] && v1[st + j] === syl[j]) sc++;
+      if (v1[st] === syl[0]) sc += 0.5;
+      if (sc > bestScore) { bestScore = sc; best = st; }
+    }
+    if (best < 0 || bestScore < Math.max(1, syl.length * 0.2)) return false;
+    const evs = systems[si].events;
+    const startMi = slots[best].mi;
+    const notesFrom = evs.filter((e) => e.it.rest === undefined && e.x !== null && e.mi >= startMi);
+    const n = syl.length;
+    const exact = notesFrom.length >= n && notesFrom[0] === slots[best] && (n === notesFrom.length || notesFrom[n].mi !== notesFrom[n - 1].mi);
+    if (exact) {
+      const take = notesFrom.slice(0, n);
+      const tieStops = take.filter((e) => !slots.includes(e));
+      for (const e of tieStops) {
+        const k = evs.indexOf(e);
+        for (let b = k - 1; b >= 0; b--) { const pv = evs[b]; if (pv.it.rest === undefined) { pv.it.tie = false; break; } }
+        e.it.lyrics = e.it.lyrics || [];
+        if (!slots.includes(e)) slots.splice(slots.indexOf(take[take.indexOf(e) - 1]) + 1, 0, e);
+      }
+      syl.forEach((t, j) => { take[j].it.lyrics = take[j].it.lyrics || []; take[j].it.lyrics[vi] = t; report.lyricPlaced++; });
+      report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 ${n}개를 마디 음에 꼭 맞춰 배치${tieStops.length ? ` (붙임줄 ${tieStops.length}개 끊음)` : ''}`);
+      return true;
+    }
+    syl.forEach((t, j) => { slots[best + j].it.lyrics[vi] = t; report.lyricPlaced++; });
+    report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식 행 없이 AI 가사 ${n}글자를 1절과 맞춰 배치`);
+    return true;
+  };
   // 1) 음표·쉼표에 위치 붙이기 (문서 순서 = musicXmlToSheet 항목 순서)
   const events = [];
   let k = 0;
@@ -331,6 +366,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
             report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 수와 가사 자리 수가 같아 차례대로 배치`);
             continue;
           }
+          if (vi > 0 && second.length < slots0.length * 0.7 && placePartialVerse(si, vi, second, slots0)) continue;
           // 가사만 확대해 다시 읽은 글자 순서(흐린 그림에서 더 정확)를 음표에 배치: AI가 같은 글자를 붙인 음표, AI가 비운 음표(멜리스마)를 참고
           const T = slots0.map((e, j) => ({ e, j }));
           const dp = alignDP(second.map((t, k) => ({ t, k })), T, (x, y) => (slotAi[y.j] === x.t ? 0 : slotAi[y.j] === undefined ? 0.4 : slotAi[y.j] === '' ? 0.9 : 0.4),
@@ -506,18 +542,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const lr = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ai.lyricsReads[si] || [] : [];
     for (let vi = rows.length; vi < lr.length; vi++) {
       const syl = (lr[vi] || []).map((x) => String(x).trim()).filter(Boolean);
-      if (!syl.length || syl.length > slots.length) continue;
-      const v1 = slots.map((sl) => (sl.it.lyrics || [])[0] || '');
-      let best = -1, bestScore = -1;
-      for (let st = 0; st + syl.length <= slots.length; st++) {
-        let sc = 0;
-        for (let j = 0; j < syl.length; j++) if (v1[st + j] && v1[st + j] === syl[j]) sc++;
-        if (v1[st] === syl[0]) sc += 0.5; // 같은 글자로 시작하는 자리 우선
-        if (sc > bestScore) { bestScore = sc; best = st; }
-      }
-      if (best < 0 || bestScore < Math.max(1, syl.length * 0.2)) { report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 자리를 못 정해 가사 ${syl.length}글자 뺌`); continue; }
-      syl.forEach((t, j) => { slots[best + j].it.lyrics[vi] = t; report.lyricPlaced++; });
-      report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: 글자 인식 행 없이 AI 가사 ${syl.length}글자를 1절과 맞춰 배치`);
+      if (!placePartialVerse(si, vi, syl, slots) && syl.length) report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 자리를 못 정해 가사 ${syl.length}글자 뺌`);
     }
   });
   for (const e of events) if (e.it.lyrics) e.it.lyrics = Array.from(e.it.lyrics, (x) => x || '');
