@@ -1,5 +1,6 @@
 // 합치기 방식 한 장 읽기: homr(음표) + Gemini(가사·코드·글자) + RapidOCR(글자 위치)
 // 시험 도구(tools/hybrid.mjs)와 실제 처리기(tools/worker.mjs)가 함께 쓴다.
+import { parseChordSymbol } from '../core/chord.js';
 import sharp from 'sharp';
 import { splitSystems } from './imageprep.js';
 import { systemPrompt, lyricsPrompt, multiPrompt } from './prompts.js';
@@ -123,6 +124,44 @@ export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}
 
 // homr MusicXML + AI 읽기 + (있으면) 글자 위치 → 합친 악보
 // 돌려줌: { sheet, suspects, notes, report, omrSheet, aiSheet, seqSheet, geoOcrOnlySheet }
+// 코드 이름 바로잡기: 줄마다 '확대해서 읽은 코드 차례'와 합친 악보의 코드 차례를 맞춰, 뿌리음이 같은데 꾸밈(m6, 9, 7 …)이나
+// 베이스가 다르면 확대 읽기를 따른다. 코드의 자리와 개수는 바꾸지 않는다. (2026-12-25)
+export function fixChordNames(sheet, chordReads, sysMeasures) {
+  const fixes = [];
+  if (!Array.isArray(chordReads) || chordReads.length !== sysMeasures.length) return fixes;
+  const parse = (n) => { try { return parseChordSymbol(n); } catch { return null; } };
+  const root = (c) => (c && c.root ? c.root.step + c.root.alter : null);
+  const bass = (c) => (c && c.bass ? c.bass.step + c.bass.alter : '');
+  sysMeasures.forEach((mis, si) => {
+    const have = mis.flatMap((mi) => sheet.measures[mi].items.filter((it) => it.chord !== undefined).map((it) => ({ it, mi, c: parse(it.chord) })));
+    const read = chordReads[si].map((n) => ({ n, c: parse(n) })).filter((x) => x.c);
+    if (!have.length || !read.length) return;
+    const cost = (a, b) => (!a.c || root(a.c) !== root(b.c) ? 1.5 : (a.c.symbol === b.c.symbol ? 0 : 0.3 + (bass(a.c) === bass(b.c) ? 0 : 0.2)));
+    const N = have.length, M = read.length;
+    const D = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: M + 1 }, (_, j) => (i ? (j ? 0 : i * 0.7) : j * 0.7)));
+    for (let i = 1; i <= N; i++) for (let j = 1; j <= M; j++) D[i][j] = Math.min(D[i - 1][j - 1] + cost(have[i - 1], read[j - 1]), D[i - 1][j] + 0.7, D[i][j - 1] + 0.7);
+    const used = new Set(); let matchedRead = 0;
+    for (let i = N, j = M; i > 0 && j > 0;) {
+      const a = have[i - 1], b = read[j - 1], cc = cost(a, b);
+      if (Math.abs(D[i][j] - (D[i - 1][j - 1] + cc)) < 1e-9) {
+        const keep = cc > 0 && cc < 1 && (
+          (/(9|11|13)/.test(a.c.symbol) && !/(9|11|13)/.test(b.c.symbol)) // 자세한 이름을 줄이지 않음 (C11→C7)
+          || (/^[A-G][#b]?$/.test(a.c.symbol) && b.c.symbol === a.c.symbol + '7')); // 단순 코드에 7만 붙음 = 음표 기둥 줄을 7로 본 것 (D→D7)
+        used.add(a);
+        if (cc < 1 && cc >= 0) matchedRead++;
+        if (cc > 0 && cc < 1 && !keep) { fixes.push(`${a.mi + 1}마디 코드 이름 "${a.it.chord}"→"${b.c.symbol}" (확대 읽기)`); a.it.chord = b.c.symbol; }
+        i--; j--;
+      } else if (Math.abs(D[i][j] - (D[i - 1][j] + 0.7)) < 1e-9) i--; else j--;
+    }
+    // 확대 읽기의 코드가 모두 짝을 찾았는데 악보에 하나가 더 있으면 그것은 없는 코드
+    if (matchedRead === M && N === M + 1) for (const a of have) if (!used.has(a)) {
+      const items = sheet.measures[a.mi].items; items.splice(items.indexOf(a.it), 1);
+      fixes.push(`${a.mi + 1}마디 코드 "${a.it.chord}" 지움 (확대 읽기에 없음)`);
+    }
+  });
+  return fixes;
+}
+
 export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
   const aiSheet = sanitizeSheet(rawAi).sheet;
   const omrSheet = musicXmlToSheet(parseMusicXml(homrXml), { forceTreble: true });
@@ -152,8 +191,10 @@ export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
   };
   const geoOcrOnly = geoAttach(omrSheet, pos, ocr, null);
   const geo = geoAttach(omrSheet, pos, ocr, { ...aiSheet, _pairs: m.pairs });
+  const finalSheet = build(geo);
+  geo.report.textFixes.push(...fixChordNames(finalSheet, aiSheet.chordReads, geo.report.sysMeasures || []));
   return {
-    sheet: build(geo), suspects: m.suspects, notes: m.notes, report: geo.report,
+    sheet: finalSheet, suspects: m.suspects, notes: m.notes, report: geo.report,
     omrSheet, aiSheet, seqSheet: m.sheet, geoOcrOnlySheet: build(geoOcrOnly),
   };
 }

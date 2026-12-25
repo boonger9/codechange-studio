@@ -1,5 +1,6 @@
 // 합치기: 음표·박자·붙임줄·조표 = 악보 인식 프로그램(homr) / 가사·코드·글자 기호 = AI
 // 2026-11-29 후보 비교 결과에 근거: homr는 망가뜨린 시험지 15장에서도 음높이·박자 0오류, AI(가벼운 모델)는 가사·코드 이름 0오류.
+import { parseChordSymbol } from '../core/chord.js';
 import { durTicks } from './sheetjson.js';
 
 const isNote = (it) => it && it.pos !== undefined;
@@ -199,6 +200,25 @@ export function mergeSheets(omr, ai) {
         suspects.push({ index: oi, why: '음표 프로그램이 이 마디 길이를 틀리게 읽어 AI의 길이로 바꿈(음높이는 그대로)', replaced: true });
       } else {
         suspects.push({ index: oi, why: `음표 프로그램과 AI의 음표 수·길이가 다름 (${oNotes}개/${aNotes}개)` });
+      }
+    }
+    // 1-1b) 음표 프로그램이 놓친 임시표: 리듬이 같은 마디에서 AI가 임시표를 봤고, 그 음이 바로 그 자리 코드의 구성음이 될 때만
+    //       (2026-12-25 열어주소서 8마디: C+7 위의 G#)
+    {
+      const KIND = { augmented: [0, 4, 8], 'augmented-seventh': [0, 4, 8, 10], major: [0, 4, 7], minor: [0, 3, 7], dominant: [0, 4, 7, 10], 'major-seventh': [0, 4, 7, 11], 'minor-seventh': [0, 3, 7, 10], diminished: [0, 3, 6], 'diminished-seventh': [0, 3, 6, 9], 'half-diminished': [0, 3, 6, 10] };
+      const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const oN = om.items.filter(isNote), aN = (am.items || []).filter(isNote);
+      if (oN.length === aN.length && oN.every((n, k) => n.dur === aN[k].dur)) {
+        let k = -1, tones = null;
+        for (const it of am.items || []) {
+          if (it.chord !== undefined) { try { const c = parseChordSymbol(it.chord); tones = KIND[c.kind] ? KIND[c.kind].map((x) => (x + PC[c.root.step] + c.root.alter + 12) % 12) : null; } catch { tones = null; } continue; }
+          if (!isNote(it)) continue;
+          k++;
+          const acc = { '#': 1, b: -1 }[it.acc];
+          if (!acc || oN[k].acc || !tones) continue;
+          const pc = PC[oN[k].pos[0]];
+          if (tones.includes((pc + acc + 12) % 12) && !tones.includes(pc)) { oN[k].acc = it.acc; oN[k - 1] && oN[k - 1].pos === oN[k].pos && (oN[k - 1].tie = false); notes.push(`${oi + 1}번째 마디: AI가 본 임시표 ${it.acc}를 넣음 (${it.pos}, 코드음)`); }
+        }
       }
     }
     // 1-2) 붙임줄 바로잡기: 음표가 같은데 음표 프로그램만 붙임줄을 보고, AI는 붙임줄 없이 다음 음에 가사를 적었으면
