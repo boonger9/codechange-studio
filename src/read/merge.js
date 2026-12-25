@@ -225,7 +225,11 @@ export function mergeSheets(omr, ai) {
     //      붙임줄이 아님(이음줄·잡티) — 붙임줄 끝 음에는 새 가사가 올 수 없다 (2026-12-05 임재 10마디)
     {
       const oN = om.items.filter(isNote), aN = (am.items || []).filter(isNote);
-      if (oN.length === aN.length && oN.every((n, k) => n.dur === aN[k].dur)) {
+      // 리듬이 달라도, 음 수가 같고 다른 붙임줄은 모두 일치하며 homr에만 하나 더 있으면 같은 판단 (임재 10마디)
+      const extraTies = oN.length === aN.length ? oN.filter((n, k) => !!n.tie && !aN[k].tie).length : 9;
+      const aiOnlyTies = oN.length === aN.length ? oN.filter((n, k) => !n.tie && !!aN[k].tie).length : 9;
+      const sharedTies = oN.length === aN.length ? oN.filter((n, k) => !!n.tie && !!aN[k].tie).length : 0;
+      if (oN.length === aN.length && (oN.every((n, k) => n.dur === aN[k].dur) || (extraTies === 1 && aiOnlyTies === 0 && sharedTies >= 1))) {
         for (let k = 0; k + 1 < oN.length; k++) {
           if (oN[k].tie && !aN[k].tie && ((aN[k + 1].lyrics || []).some((x) => String(x || '').trim()))) {
             oN[k].tie = false;

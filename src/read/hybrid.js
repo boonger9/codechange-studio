@@ -189,6 +189,12 @@ export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
     });
     return out;
   };
+  // 합치기에서 바로잡은 임시표·붙임줄을 위치 맞추기 쪽 악보에도 옮김 (안 하면 마지막에 homr 값으로 되돌아감)
+  if (omrSheet.measures.length === m.sheet.measures.length) omrSheet.measures.forEach((om, i) => {
+    if (replaced.has(i)) return;
+    const a = om.items.filter((x) => x.pos !== undefined), b = m.sheet.measures[i].items.filter((x) => x.pos !== undefined);
+    if (a.length === b.length && a.every((n, k) => n.pos === b[k].pos)) a.forEach((n, k) => { n.acc = b[k].acc; n.tie = b[k].tie; });
+  });
   const geoOcrOnly = geoAttach(omrSheet, pos, ocr, null);
   const geo = geoAttach(omrSheet, pos, ocr, { ...aiSheet, _pairs: m.pairs });
   const finalSheet = build(geo);

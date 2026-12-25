@@ -426,6 +426,13 @@ export function geoAttach(omr, pos, ocr, ai = null) {
               fixed++;
             }
           });
+          // 1절 자리가 옮겨졌으니 조사 자리에 맞춘 짧은 절은 다시 맞춘다
+          if (fixed) for (const key of [...fixedVerse].filter((k) => k.startsWith(`${si}:`))) {
+            const vi = +key.split(':')[1];
+            const syl = slots0.map((e) => (e.it.lyrics || [])[vi] || '').filter(Boolean);
+            slots0.forEach((e) => { if ((e.it.lyrics || [])[vi]) e.it.lyrics[vi] = ''; });
+            placePartialVerse(si, vi, syl, slots0);
+          }
           if (fixed) report.textFixes.push(`${si + 1}번째 줄: 음표 수가 같은 마디 ${fixed}곳은 AI가 음표마다 적은 가사 그대로`);
         }
       }
@@ -514,6 +521,9 @@ export function geoAttach(omr, pos, ocr, ai = null) {
         anchors = anchors.filter((a, i, arr) => i === 0 || (a.slot > arr[i - 1].slot && a.ai > arr[i - 1].ai));
         // 글자가 다른 말뚝은 그 행의 말뚝 대부분이 글자까지 맞을 때만 믿음 — 엉뚱하게 읽은 손글씨 행(국·롬·크)이 가사를 밀어냄
         // (2026-12-07 나는 아네 1~2절)
+        // 확대 읽기와 전체 읽기의 글자 수가 같고 가사 자리 수와도 같으면 한 음에 한 글자 (2026-12-25 열어주소서 1번째 줄)
+        const zoomN = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ((ai.lyricsReads[si] || [])[vi] || []).filter((x) => String(x).trim()).length : 0;
+        if (vi === 0 && aiSyl.length === slots.length && zoomN === slots.length) anchors = aiSyl.map((t, i) => ({ ai: i, slot: i, x: slots[i].x, same: true }));
         const sameShare = anchors.length ? anchors.filter((a) => a.same).length / anchors.length : 0;
         if (sameShare < 0.15) {
           const dropped = anchors.filter((a) => !a.same).length;
@@ -572,6 +582,19 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       if (!placePartialVerse(si, vi, syl, slots) && syl.length) report.problems.push(`${si + 1}번째 줄 ${vi + 1}절: 자리를 못 정해 가사 ${syl.length}글자 뺌`);
     }
   });
+  // 바로 앞 음과 높이가 같은데 어느 절에도 글자가 없으면 붙임줄 (같은 높이의 음은 글자 없이 새로 부르지 않음).
+  // 그 줄의 다른 가사가 다 놓였고, 앞 음에는 글자가 있을 때만 (2026-12-25 임재 7마디)
+  systems.forEach((s, si) => {
+    const n1 = s.events.filter((e) => e.it.rest === undefined && (e.it.lyrics || []).some(Boolean)).length;
+    const z = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ((ai.lyricsReads[si] || [])[0] || []).length : 0;
+    if (!z || n1 < z) return;
+    for (let k = 1; k < s.events.length; k++) {
+      const a = s.events[k - 1], b = s.events[k];
+      if (a.it.rest !== undefined || b.it.rest !== undefined || a.it.pos !== b.it.pos || a.it.tie || b.it.acc) continue;
+      if (!(a.it.lyrics || []).some(Boolean) || (b.it.lyrics || []).some(Boolean)) continue;
+      a.it.tie = true; report.textFixes.push(`${b.mi + 1}마디: 글자 없이 이어진 같은 높이의 음 → 붙임줄`);
+    }
+  });
   for (const e of events) if (e.it.lyrics) e.it.lyrics = Array.from(e.it.lyrics, (x) => x || '');
 
   // 6) 코드: 글자 덩어리(띄어 쓴 단위) 중 A~G로 시작하는 것 → 바로 아래 줄의 가장 가까운 음표 앞
@@ -616,8 +639,25 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       for (const it of ai.measures[aiIdx].items || []) if (it.chord !== undefined) { aiChordsBySys[si].push(it.chord); (aiChordAt[si] ||= []).push({ mi: oi, atStart: (ai.measures[aiIdx].items || []).find((x) => x.chord !== undefined || x.pos !== undefined || x.rest !== undefined) === it }); }
     }
   }
+  // 악보마다 코드 글자가 음표보다 왼쪽에 찍히는 정도가 다름: AI가 '마디 첫머리 코드'라고 본 것들로 그 간격을 잰다
+  // (2026-12-25 임재: 모두 약 60픽셀 왼쪽 → 3박 코드가 앞 16분음표에 붙음)
+  const lefts = [];
   chordsBySys.forEach((toks, si) => {
     toks.sort((a, b) => a.x0 - b.x0);
+    const seq = aiChordsBySys[si].map((n, k) => ({ n, at: (aiChordAt[si] || [])[k] }));
+    for (const [t, a] of alignDP(toks, seq, (x, y) => (x.t[0] === y.n[0] ? 0 : 3), () => 1, () => 1)) {
+      if (!t || !a || !a.at || !a.at.atStart) continue;
+      const f = systems[si].events.find((e) => e.mi === a.at.mi && e.x !== null);
+      const nx = f && systems[si].events.filter((e) => e.x !== null && e.x > f.x)[0];
+      if (f && nx && Math.abs(f.x - t.x0) < (nx.x - f.x) * 2) lefts.push(f.x - t.x0);
+    }
+  });
+  const chordLeft = lefts.length >= 5 ? Math.max(0, median(lefts)) : 0;
+  const spread = lefts.length >= 5 ? median(lefts.map((v) => Math.abs(v - chordLeft))) : 1e9;
+  report.chordLeft = Math.round(chordLeft); report.chordLeftN = lefts.length; report.chordLeftSpread = Math.round(spread);
+  const useLeft = spread < Math.max(12, chordLeft * 0.35) && chordLeft > 25 ? chordLeft : 0;
+  chordsBySys.forEach((toks, si) => {
+    for (const t of toks) t.nx = t.x0 + useLeft; // 음표와 견줄 때 쓰는 가로 위치
     const evs = systems[si].events.filter((e) => e.x !== null);
     const gap = median(evs.slice(1).map((e, i) => e.x - evs[i].x)) || charH * 2;
     // 코드 이름 교정: AI 코드와 순서대로 짝짓기 (첫 글자=근음이 같으면 가까움)
@@ -634,14 +674,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     // 가사 글자로 찾은 음보다 다른 음표 머리가 코드 글자에 뚜렷이 더 가까우면 그 음 (붙임줄로 이어진 음 위 코드 — 그 음엔 가사가 없음)
     // (2026-12-05 임재: D 코드가 '가—'의 늘이는 음 위에 있는데 한 음 앞 16분음표에 붙음)
     for (const [t, e] of viaLyric) {
-      const d0 = Math.abs(t.x0 - e.x);
+      const d0 = Math.abs(t.nx - e.x);
       let best = e, bd = d0;
-      for (const n of evs) { if (n.lyricX0 !== undefined) continue; const d = Math.abs(t.x0 - n.x); if (d < bd) { best = n; bd = d; } }
+      for (const n of evs) { if (n.lyricX0 !== undefined) continue; const d = Math.abs(t.nx - n.x); if (d < bd) { best = n; bd = d; } }
       if (best !== e && bd + gap * 0.35 < d0) viaLyric.set(t, best);
     }
     // 2순위: 음표 위치
     const rest = toks.filter((t) => !viaLyric.has(t));
-    const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.x0 - e.x) / gap + (t.x0 < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);
+    const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.nx - e.x) / gap + (t.nx < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);
     const pairs = [...[...viaLyric.entries()], ...notePairs];
     const claimed = new Set(pairs.filter(([t, e]) => t && e).map(([, e]) => e));
     for (const [t, e0] of pairs) {
@@ -650,9 +690,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       // (2026-12-09 열어주소서·임재: 코드가 '13마디 4.5박'에 붙고 14마디 1박이 비는 일 5건)
       let e = e0;
       const k = evs.indexOf(e0), nx = k >= 0 ? evs[k + 1] : null;
-      if (nx && nx.mi !== e0.mi && nx.x !== null && !claimed.has(nx) && t.x0 >= (e0.x + nx.x) / 2 - (nx.x - e0.x) * 0.1) { e = nx; claimed.add(nx); report.chordBarFix = (report.chordBarFix || 0) + 1; }
+      if (nx && nx.mi !== e0.mi && nx.x !== null && !claimed.has(nx) && t.nx >= (e0.x + nx.x) / 2 - (nx.x - e0.x) * 0.1) { e = nx; claimed.add(nx); report.chordBarFix = (report.chordBarFix || 0) + 1; }
       // AI가 '마디 첫머리 코드'라고 본 것이 바로 앞 마디 마지막 음에 붙었으면 그 마디 첫 음(쉼표)으로
       if (t.at && t.at.atStart && e.mi === t.at.mi - 1 && evs[evs.indexOf(e) + 1] && evs[evs.indexOf(e) + 1].mi === t.at.mi && !claimed.has(evs[evs.indexOf(e) + 1])) { e = evs[evs.indexOf(e) + 1]; claimed.add(e); }
+      // 같은 마디의 둘째 음에 붙었어도 AI가 첫머리라고 봤고 첫 음이 비어 있으면 첫 음으로 (열어주소서 19마디)
+      if (t.at && t.at.atStart && e.mi === t.at.mi) {
+        const k1 = evs.indexOf(e), f1 = evs[k1 - 1];
+        if (f1 && f1.mi === e.mi && (!evs[k1 - 2] || evs[k1 - 2].mi !== e.mi) && !claimed.has(f1)) { e = f1; claimed.add(e); }
+      }
       const name = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
       if (!CHORD_START.test(name)) continue;
       if (!inserts.has(e.it)) inserts.set(e.it, []);
