@@ -81,9 +81,12 @@ function mistakeNotes(notes) {
 }
 
 export function lyricsPrompt() {
-  return `The image shows ONE line of a Korean worship song lead sheet (enlarged). Read ONLY the Korean lyric lines printed under the staff.
-Return {"verses":[["syl","syl",...], ...]} — one array per lyric line (top line first), one entry per Hangul syllable, left to right.
-Copy every syllable exactly as printed (check each Hangul block carefully: vowels, final consonants). Ignore chord symbols, numbers, and music.
+  return `The image shows ONE line of a Korean worship song lead sheet (enlarged). Read ONLY (1) the Korean lyric lines printed under the staff and (2) the chord symbols printed above the staff.
+Return {"verses":[["syl","syl",...], ...], "chords":["C","Am7","G/B", ...]}
+verses: one array per lyric line (top line first), one entry per Hangul syllable, left to right.
+Copy every syllable exactly as printed (check each Hangul block carefully: vowels, final consonants).
+chords: every chord symbol above the staff, left to right, copied exactly as printed. Look closely at the small characters after the root letter (m, 7, M7, maj7, 6, m6, 9, 11, sus4, dim, o, +, b, #) and at the bass note after a slash. Write ♯ as "#" and ♭ as "b". Use [] if there are none.
+Ignore measure numbers, section marks and the music itself.
 Return ONLY JSON.`;
 }
 

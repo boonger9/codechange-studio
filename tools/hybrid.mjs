@@ -51,7 +51,7 @@ for (const s of sheets) {
       fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));
     }
     // 가사만 2배 확대해 한 번 더 읽기 (다수결용) — 캐시에 없으면 이번에 읽어 저장
-    if (!aiSheet.lyricsReads && client && !args['no-lyrics']) {
+    if ((!aiSheet.lyricsReads || (args['chord-reads'] && !aiSheet.chordReads)) && client && !args['no-lyrics']) {
       const img = await prep();
       await addLyricsReads(img, aiSheet, client, { log, systems: (await pageSystems(img, homrXml0)).systems });
       if (aiSheet.lyricsReads) fs.writeFileSync(cacheFile, JSON.stringify(aiSheet, null, 1));

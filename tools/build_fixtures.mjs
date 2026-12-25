@@ -86,11 +86,10 @@ export function buildSong(song) {
     if (opt.segno) out += `<direction placement="above"><direction-type><segno/></direction-type><sound segno="segno"/></direction>`;
     const accState = {}; // 이 마디에서 표시된 변화음
     let total = 0;
-    let pendingChord = null;
+    let pendingChords = [];
     let tup = null;
     for (const tok of ms.notes.trim().split(/\s+/)) {
-      if (tok.startsWith('[')) { pendingChord = parseChord(tok.slice(1, -1)); continue; }
-      if (pendingChord) { out += harmonyXml(pendingChord); pendingChord = null; }
+      if (tok.startsWith('[')) { pendingChords.push(parseChord(tok.slice(1, -1))); continue; }
       const tieStart = tok.endsWith('~');
       const t = tieStart ? tok.slice(0, -1) : tok;
       const [p, d] = t.split('/');
@@ -99,6 +98,12 @@ export function buildSong(song) {
       const base = dm[1], trip = !!dm[2], dotted = !!dm[3];
       const dur = (DUR[base] * (dotted ? 1.5 : 1) * (trip ? 2 : 3)) / 3;
       total += dur;
+      // 한 음 위에 코드 여러 개: 음 길이를 고르게 나눔
+      pendingChords.forEach((c, k) => {
+        const off = Math.round((dur * k) / pendingChords.length);
+        out += off ? harmonyXml(c).replace('</harmony>', `<offset>${off}</offset></harmony>`) : harmonyXml(c);
+      });
+      pendingChords = [];
       let tupStart = false, tupStop = false;
       if (trip) {
         if (!tup) { tup = { sum: 0, unit: DUR[base] }; tupStart = true; }

@@ -250,6 +250,7 @@ export function mergeSheets(omr, ai) {
     om.texts = [...(am.texts || [])];
     om.segno = !!am.segno || !!om.segno;
     om.coda = !!am.coda || !!om.coda;
+    om._endingHomrOnly = !am.ending && !!om.ending;
     om.ending = am.ending || om.ending || null;
     om.repeatStart = !!(am.repeatStart || om.repeatStart);
     om.repeatEnd = !!(am.repeatEnd || om.repeatEnd);
@@ -264,5 +265,16 @@ export function mergeSheets(omr, ai) {
       notes.push(`${oi + 1}번째 마디 도돌이표 판단이 서로 다름`);
     }
   }
+  // 음표 프로그램만 본 1·2번 괄호는 도돌이표나 다른 번호 괄호가 이어질 때만 인정 (2026-12-25 열어주소서 9마디 헛 괄호)
+  out.measures.forEach((m, i) => {
+    if (m._endingHomrOnly) {
+      let j = i;
+      while (j + 1 < out.measures.length && out.measures[j + 1].ending === m.ending) j++;
+      const next = out.measures[j + 1], prev = out.measures[i - 1];
+      const ok = out.measures.slice(i, j + 1).some((x) => x.repeatEnd) || (next && next.ending) || (prev && prev.ending);
+      if (!ok) { notes.push(`${i + 1}번째 마디: 도돌이표 없는 ${m.ending}번 괄호 지움`); for (let k = i; k <= j; k++) if (out.measures[k]._endingHomrOnly) out.measures[k].ending = null; }
+    }
+  });
+  for (const m of out.measures) delete m._endingHomrOnly;
   return { sheet: out, suspects, notes, pairs };
 }

@@ -144,7 +144,18 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       if (v1[st] === syl[0]) sc += 0.5;
       if (sc > bestScore) { bestScore = sc; best = st; }
     }
-    if (best < 0 || bestScore < Math.max(1, syl.length * 0.2)) return false;
+    if (best < 0 || bestScore < Math.max(1, syl.length * 0.2)) {
+      // 같은 글자가 없으면: 1절 글자가 있는 음끼리 이어 보며 비슷한 글자(을/를처럼 조사)가 끝나는 자리 (2026-12-25 '눈을'→'귀를')
+      const sung = slots.filter((sl) => ((sl.it.lyrics || [])[0] || '').trim());
+      const PAIR = ['을를', '이가', '은는', '과와'];
+      const like = (a, b) => a === b || PAIR.some((p) => p.includes(a) && p.includes(b));
+      const hits = [];
+      for (let st = 0; st + syl.length <= sung.length; st++) if (like(sung[st + syl.length - 1].it.lyrics[0], syl[syl.length - 1])) hits.push(st);
+      if (syl.length < 2 || syl.length > 3 || hits.length !== 1) return false; // 짧은 토막만 (긴 절은 다른 방법이 나음)
+      syl.forEach((t, j) => { sung[hits[0] + j].it.lyrics[vi] = t; report.lyricPlaced++; });
+      report.textFixes.push(`${si + 1}번째 줄 ${vi + 1}절: ${syl.length}글자를 1절의 조사 자리에 맞춰 배치`);
+      return true;
+    }
     const evs = systems[si].events;
     const startMi = slots[best].mi;
     const notesFrom = evs.filter((e) => e.it.rest === undefined && e.x !== null && e.mi >= startMi);
@@ -681,6 +692,20 @@ export function reconcileChords(geoItems, seqItems, neighborNames = []) {
     if (k >= 0) left.splice(k, 1); else missing.push(c);
   }
   // 위치로 찾은 코드가 이미 그 수만큼 있거나, 이웃 마디에 같은 코드가 있으면 (순서 기반이 한 마디 밀린 것) 채우지 않음
+  // 긴 음 하나 위에 AI가 코드를 여러 개 봤고, 위치로 찾은 것은 그중 하나뿐이면 그 음은 AI 목록 그대로
+  const evItems = geoItems.filter((it) => it.pos !== undefined || it.rest !== undefined);
+  for (let k = 0; k < evItems.length; k++) {
+    const sk = s.filter((x) => x.ev === k).map((x) => x.name), gk = g.filter((x) => x.ev === k).map((x) => x.name);
+    if (sk.length < 2 || gk.length !== 1 || !sk.includes(gk[0]) || durTicks(evItems[k].dur || evItems[k].rest).d < 48) continue;
+    if (sk.some((n) => n !== gk[0] && (neighborNames.includes(n) || g.some((x) => x.name === n)))) continue; // 이미 다른 자리에 있으면 그 자리가 맞음
+    const res = []; let e2 = 0, held = [];
+    for (const it of geoItems) {
+      if (it.chord !== undefined) { held.push(it); continue; }
+      if (e2 === k) res.push(...sk.map((n) => ({ chord: n }))); else res.push(...held);
+      held = []; res.push(it); e2++;
+    }
+    return { items: res, added: sk.filter((n) => n !== gk[0]) };
+  }
   const deficit = s.length - g.length;
   const nb = new Set(neighborNames);
   const taken = new Set(g.map((x) => x.ev));

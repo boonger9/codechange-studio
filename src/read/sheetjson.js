@@ -119,16 +119,23 @@ export function sheetToMusicXml(sheet) {
     if (m.segno) out += '<direction placement="above"><direction-type><segno/></direction-type><sound segno="segno"/></direction>';
     if (m.coda) out += '<direction placement="above"><direction-type><coda/></direction-type><sound coda="coda"/></direction>';
     const state = {};
-    let pendingChord = null;
+    let pendingChords = [];
     let total = 0;
     let tup = null; // 진행 중인 셋잇단 묶음 { sum, unit }
     for (const it of m.items || []) {
       if (it.chord) {
-        try { pendingChord = chordXml(it.chord); } catch (e) { issues.push({ index: i, where, msg: `코드 "${it.chord}" 해석 불가` }); }
+        try { pendingChords.push(chordXml(it.chord)); } catch (e) { issues.push({ index: i, where, msg: `코드 "${it.chord}" 해석 불가` }); }
         continue;
       }
-      if (pendingChord) { out += pendingChord; pendingChord = null; }
       const { d, base, dots, tuplet } = durTicks(it.rest || it.dur);
+      // 긴 음(2분음표 이상) 하나 위에 코드가 여러 개면 음 길이를 고르게 나눠 놓음(offset). 짧은 음이면 마지막 코드만
+      // (2026-12-25 열어주소서 6마디: 온음표 위 F/C → Dm/C)
+      if (pendingChords.length > 1 && d < 2 * DIV) pendingChords = pendingChords.slice(-1);
+      pendingChords.forEach((x, k) => {
+        const off = Math.round((d * k) / pendingChords.length);
+        out += off ? x.replace('</harmony>', `<offset>${off}</offset></harmony>`) : x;
+      });
+      pendingChords = [];
       total += d;
       const typeXml = `<type>${TYPE[base]}</type>${'<dot/>'.repeat(dots)}`;
       let tupStart = false, tupStop = false;
@@ -173,7 +180,7 @@ export function sheetToMusicXml(sheet) {
       pendingTie = tieStart ? { step, octave, alter } : null;
       void keyA;
     }
-    if (pendingChord) issues.push({ index: i, where, msg: '마디 끝에 음표 없는 코드' });
+    if (pendingChords.length) issues.push({ index: i, where, msg: '마디 끝에 음표 없는 코드' });
     const isPickup = pickup && i === 0;
     const isLast = i === ms.length - 1;
     if (!isPickup && !(isLast && pickup) && total !== full) issues.push({ index: i, where, msg: `박자 합계 ${total / DIV}박 (기대 ${full / DIV}박)`, kind: 'meter' });

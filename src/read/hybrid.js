@@ -115,6 +115,7 @@ export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}
     const raw = await readBatched(client, sys, lyricsPrompt(), 'lines', { batch, log, prep: enlarge });
     const reads = raw.map((r) => (Array.isArray(r.verses) ? r.verses.map((v) => (Array.isArray(v) ? v.map(String) : [])) : []));
     aiSheet.lyricsReads = reads;
+    if (raw.some((r) => Array.isArray(r.chords))) aiSheet.chordReads = raw.map((r) => (Array.isArray(r.chords) ? r.chords.map(String) : []));
     aiSheet.lyricsModel = client.model;
   } catch (e) { log(`가사 다시 읽기 실패: ${e.message}`); }
   return aiSheet;
@@ -137,7 +138,13 @@ export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
       // 이웃 마디에서 위치로 찾았지만 순서 기반에는 없는 코드 = 순서 기반이 밀렸다는 신호
       const names = (sh, k) => (((sh.measures[k] || {}).items) || []).filter((x) => x.chord !== undefined).map((x) => x.chord);
       const extra = (k) => { const left = names(m.sheet, k); return names(g.sheet, k).filter((n) => { const j = left.indexOf(n); if (j >= 0) { left.splice(j, 1); return false; } return true; }); };
-      const r = reconcileChords(structuredClone(g.sheet.measures[i].items), om.items, [...extra(i - 1), ...extra(i + 1)]);
+      // 한 음 위에 코드가 겹치는 것은 AI도 이 마디에서 그렇게 봤을 때만 인정 (아니면 마지막 코드만)
+      const stacked = (items) => items.some((it, k) => it.chord !== undefined && items[k + 1] && items[k + 1].chord !== undefined);
+      const aiIdx = (m.pairs.find(([oi]) => oi === i) || [])[1];
+      const aiM = aiSheet.measures[aiIdx];
+      let gItems = structuredClone(g.sheet.measures[i].items);
+      if (stacked(gItems) && !(aiM && stacked(aiM.items || []))) gItems = gItems.filter((it, k) => !(it.chord !== undefined && gItems[k + 1] && gItems[k + 1].chord !== undefined));
+      const r = reconcileChords(gItems, om.items, [...extra(i - 1), ...extra(i + 1)]);
       om.items = r.items;
       if (r.added.length) g.report.textFixes.push(`${i + 1}마디 코드 보완: ${r.added.join(', ')}`);
     });
