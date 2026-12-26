@@ -46,8 +46,9 @@ export function markSystemEnds(omr, pos) {
 export function homrPositions(xmlText) {
   const out = [];
   for (const m of xmlText.matchAll(/<note\b[\s\S]*?<\/note>/g)) {
+    if (/<chord\s*\/>|<grace\b/.test(m[0])) continue; // 겹친 음·꾸밈음은 음표 목록(items)에 따로 없음
     const p = /imgpos:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/.exec(m[0]);
-    out.push({ rest: /<rest\b/.test(m[0]), chordTone: /<chord\s*\/>/.test(m[0]), x: p ? +p[1] : null, y: p ? +p[2] : null });
+    out.push({ rest: /<rest\b/.test(m[0]), x: p ? +p[1] : null, y: p ? +p[2] : null });
   }
   return out;
 }
@@ -723,12 +724,13 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   report.sysMeasures = systems.map((x) => x.measures || []);
   // 붙어서 한 덩어리로 읽힌 코드 두 개 나누기 (D#m7(b5)E → D#m7(b5) + E)
   const okChord = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
+  const splits = (x) => { for (let k = x.length - 1; k > 0; k--) { const b = x.slice(k); if (/^[A-G]/.test(b) && okChord(x.slice(0, k)) && (okChord(b) || splits(b))) return true; } return false; };
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     if (!CHORD_START.test(t.t) || HANGUL.test(t.t) || t.t.length < 2 || okChord(t.t)) continue;
     for (let k = t.t.length - 1; k > 0; k--) {
       const a = t.t.slice(0, k), b = t.t.slice(k);
-      if (!/^[A-G]/.test(b) || !okChord(a) || !okChord(b)) continue;
+      if (!/^[A-G]/.test(b) || !okChord(a) || !(okChord(b) || splits(b))) continue;
       if (a.length === 1 && b.length === 1) continue; // DF = 빗금을 놓친 D/F일 때가 많음
       let xm = t.x0 + ((t.x1 - t.x0) * k) / t.t.length;
       if (ocr.ink) { // 실제 빈칸을 잉크로 찾아 나눔

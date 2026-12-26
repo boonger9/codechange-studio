@@ -169,9 +169,12 @@ export function mergeSheets(omr, ai) {
   (ai.measures || []).forEach((m) => { tieStateA.push(tieA); tieA = lyricSlots(m.items || [], tieA).tieOpen; });
 
   const [beats, beatType] = String(out.time || ai.time || '4/4').split('/').map(Number);
-  const full = (beats * 4 * 24) / beatType;
+  let full = (beats * 4 * 24) / beatType;
+  let curBar = full;
+  const fulls = out.measures.map((m) => { if (m.time) { const [b, u] = m.time.split('/').map(Number); curBar = (b * 4 * 24) / u; } return curBar; });
   const lastIdx = out.measures.length - 1;
   for (const [oi, ai_] of pairs) {
+    full = fulls[oi];
     const om = out.measures[oi];
     const am = ai.measures[ai_];
     // 1) 박자 길이 비교 (음표 수·길이가 다르면 의심)

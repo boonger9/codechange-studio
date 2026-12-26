@@ -95,8 +95,15 @@ export function sheetToMusicXml(sheet) {
   const [beats, beatType] = String(sheet.time || '4/4').split('/').map(Number);
   const full = (beats * 4 * DIV) / beatType;
   const ms = sheet.measures || [];
+  // 중간에 박자표가 바뀌는 마디(m.time) → 마디마다 한 마디 길이
+  const barLen = (t) => { const [b, u] = String(t).split('/').map(Number); return (b * 4 * DIV) / u; };
+  let curFull = full;
+  const fulls = ms.map((m) => { if (m.time) curFull = barLen(m.time); return curFull; });
   const lens = ms.map((m) => (m.items || []).filter((i) => !i.chord).reduce((s, i) => s + durTicks(i.rest || i.dur).d, 0));
   const pickup = ms.length > 1 && lens[0] > 0 && lens[0] < full;
+  // 줄이 바뀌며 둘로 갈라진 마디: 두 조각을 더해 한 마디가 되면 정상
+  const splitBars = new Set();
+  for (let i = 0; i + 1 < ms.length; i++) if (!splitBars.has(i) && lens[i] < fulls[i] && lens[i] > 0 && lens[i + 1] > 0 && lens[i] + lens[i + 1] === fulls[i]) { splitBars.add(i); splitBars.add(i + 1); }
   let out = '';
   let pendingTie = null; // 이전 음의 실제 음높이 (붙임줄 이어받기)
   // 1·2번 괄호 묶음 계산: 괄호가 끝나는 마디에서 stop/discontinue 결정
@@ -109,6 +116,9 @@ export function sheetToMusicXml(sheet) {
     if (i === 0) {
       out += `<attributes><divisions>${DIV}</divisions><key><fifths>${fifths}</fifths><mode>major</mode></key>`;
       out += `<time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`;
+    } else if (m.time) {
+      const [b, u] = String(m.time).split('/');
+      out += `<attributes><time><beats>${+b}</beats><beat-type>${+u}</beat-type></time></attributes>`;
     }
     if (m.repeatStart || endingStart[i]) {
       out += '<barline location="left">';
@@ -160,11 +170,13 @@ export function sheetToMusicXml(sheet) {
       const shown = ACC[it.acc || ''];
       if (shown === undefined) issues.push({ index: i, where, msg: `임시표 "${it.acc}" 해석 불가` });
       let alter;
-      const tieStop = pendingTie && pendingTie.step === step && pendingTie.octave === octave;
+      const ties = pendingTie ? [pendingTie, ...(pendingTie.low || [])] : [];
+      const tieFrom = ties.find((q) => q.on !== false && q.step === step && q.octave === octave);
+      const tieStop = !!tieFrom;
       if (shown !== null && shown !== undefined) { alter = shown; state[key] = shown; }
-      else if (tieStop) alter = pendingTie.alter; // 마디를 넘어 이어진 음은 앞 음 그대로
+      else if (tieStop) alter = tieFrom.alter; // 마디를 넘어 이어진 음은 앞 음 그대로
       else alter = key in state ? state[key] : keyAlter(fifths, step);
-      if (pendingTie && !tieStop) issues.push({ index: i, where, msg: '붙임줄 다음 음의 높이가 다름' });
+      if (pendingTie && pendingTie.on && !tieStop) issues.push({ index: i, where, msg: '붙임줄 다음 음의 높이가 다름' });
       const tieStart = !!it.tie;
       const keyA = key in state && shown === null ? state[key] : keyAlter(fifths, step);
       out += `<note><pitch><step>${step}</step>${alter ? `<alter>${alter}</alter>` : ''}<octave>${octave}</octave></pitch><duration>${d}</duration>`;
@@ -178,13 +190,25 @@ export function sheetToMusicXml(sheet) {
         if (ly && !tieStop) out += `<lyric number="${vi + 1}"><syllabic>single</syllabic><text>${esc(ly)}</text></lyric>`;
       });
       out += '</note>';
-      pendingTie = tieStart ? { step, octave, alter } : null;
+      // 겹친 음(화음): 맨 위 음 아래에 쌓인 음들 — 길이는 맨 위 음과 같음 (2026-12-26 전주 화음)
+      const lowTies = [];
+      for (const q of it.low || []) {
+        const qm = /^([A-G])(\d)$/.exec(q.pos || '');
+        if (!qm) { issues.push({ index: i, where, msg: `음 자리 "${q.pos}" 해석 불가` }); continue; }
+        const qk = q.pos, qs = ACC[q.acc || ''];
+        const qf = ties.find((z) => z.on !== false && z.step === qm[1] && z.octave === +qm[2]);
+        let qa;
+        if (qs !== null && qs !== undefined) { qa = qs; state[qk] = qs; } else if (qf) qa = qf.alter; else qa = qk in state ? state[qk] : keyAlter(fifths, qm[1]);
+        out += `<note><chord/><pitch><step>${qm[1]}</step>${qa ? `<alter>${qa}</alter>` : ''}<octave>${qm[2]}</octave></pitch><duration>${d}</duration>${qf ? '<tie type="stop"/>' : ''}${q.tie ? '<tie type="start"/>' : ''}<voice>1</voice>${typeXml}${qs !== null && qs !== undefined ? `<accidental>${ACC_NAME[qs]}</accidental>` : ''}${tmXml}${qf || q.tie ? `<notations>${qf ? '<tied type="stop"/>' : ''}${q.tie ? '<tied type="start"/>' : ''}</notations>` : ''}</note>`;
+        if (q.tie) lowTies.push({ step: qm[1], octave: +qm[2], alter: qa });
+      }
+      pendingTie = tieStart || lowTies.length ? { step, octave, alter, on: tieStart, low: lowTies } : null;
       void keyA;
     }
     if (pendingChords.length) issues.push({ index: i, where, msg: '마디 끝에 음표 없는 코드' });
     const isPickup = pickup && i === 0;
     const isLast = i === ms.length - 1;
-    if (!isPickup && !(isLast && pickup) && total !== full) issues.push({ index: i, where, msg: `박자 합계 ${total / DIV}박 (기대 ${full / DIV}박)`, kind: 'meter' });
+    if (!isPickup && !(isLast && pickup) && total !== fulls[i] && !splitBars.has(i)) issues.push({ index: i, where, msg: `박자 합계 ${total / DIV}박 (기대 ${fulls[i] / DIV}박)`, kind: 'meter' });
     if (isLast && pickup && total + lens[0] !== full && total !== full) issues.push({ index: i, where, msg: `마지막 마디 ${total / DIV}박 + 못갖춘마디 ${lens[0] / DIV}박 ≠ ${full / DIV}박`, kind: 'meter' });
     for (const t of m.texts || []) {
       const s = String(t).trim();
@@ -234,7 +258,7 @@ export function musicXmlToSheet(doc, { forceTreble = false } = {}) {
         if (LET(el, 'divisions')) divisions = +LET(el, 'divisions');
         const f = LET(el, 'fifths');
         if (f !== null && sheet.measures.length === 0) sheet.keySignature = { sharps: Math.max(0, +f), flats: Math.max(0, -f) };
-        if (LET(el, 'beats')) sheet.time = `${LET(el, 'beats')}/${LET(el, 'beat-type')}`;
+        if (LET(el, 'beats')) { const t = `${LET(el, 'beats')}/${LET(el, 'beat-type')}`; if (sheet.measures.length === 0) sheet.time = t; else mj.time = t; }
         const clef = el.getElementsByTagName('clef')[0];
         if (clef && forceTreble) {
           const k = `${LET(clef, 'sign')}${LET(clef, 'line') || ''}`;
@@ -258,6 +282,8 @@ export function musicXmlToSheet(doc, { forceTreble = false } = {}) {
         if (k && k.textContent.trim() === 'none') { mj.items.push({ chord: 'N.C.' }); continue; }
         mj.items.push({ chord: readHarmony(el).symbol });
       } else if (el.nodeName === 'note') {
+        if (el.getElementsByTagName('grace').length) continue; // 꾸밈음은 길이가 없음
+        const isLow = el.getElementsByTagName('chord').length > 0;
         const d = Math.round((+LET(el, 'duration') * 24) / divisions);
         const dots = el.getElementsByTagName('dot').length;
         const tm = el.getElementsByTagName('time-modification')[0];
@@ -273,16 +299,33 @@ export function musicXmlToSheet(doc, { forceTreble = false } = {}) {
         const accMap = { sharp: '#', flat: 'b', natural: 'n', 'double-sharp': '##', 'flat-flat': 'bb' };
         const lyrics = [];
         for (const ly of Array.from(el.getElementsByTagName('lyric'))) lyrics[+(ly.getAttribute('number') || 1) - 1] = LET(ly, 'text');
-        mj.items.push({
+        const note = {
           pos: clefShift ? shiftPos(LET(el, 'step'), +LET(el, 'octave'), clefShift) : LET(el, 'step') + LET(el, 'octave'),
           acc: accEl ? accMap[accEl.textContent.trim()] || '' : '',
           dur: code,
           tie: Array.from(el.getElementsByTagName('tie')).some((t) => t.getAttribute('type') === 'start'),
           lyrics: Array.from(lyrics, (x) => x || ''),
-        });
+        };
+        const prev = mj.items[mj.items.length - 1];
+        if (isLow && prev && prev.pos) { // 화음: 맨 위 음이 가락, 나머지는 low
+          const rank = (p) => +p.pos.slice(1) * 7 + 'CDEFGAB'.indexOf(p.pos[0]);
+          const all = [prev, ...(prev.low || []), note].map((p) => ({ pos: p.pos, acc: p.acc, tie: !!p.tie }))
+            .filter((p, k, L) => L.findIndex((z) => z.pos === p.pos) === k).sort((p, q) => rank(q) - rank(p));
+          Object.assign(prev, all[0]);
+          if (all.length > 1) prev.low = all.slice(1);
+          prev.lyrics = Array.from({ length: Math.max(prev.lyrics.length, note.lyrics.length) }, (_, k) => prev.lyrics[k] || note.lyrics[k] || '');
+        } else mj.items.push(note);
       }
     }
     sheet.measures.push(mj);
+  }
+  // 중간 박자표 변경 정리: 그림에서 읽은 악보(forceTreble)는 마디 길이가 정말 그 박자와 맞을 때만 믿음
+  let cur = sheet.time;
+  for (const m of sheet.measures) {
+    if (!m.time) continue;
+    const [b, u] = m.time.split('/').map(Number);
+    const len = m.items.reduce((s, i) => s + (i.chord !== undefined ? 0 : durTicks(i.rest || i.dur).d), 0);
+    if (m.time === cur || (forceTreble && m.time !== sheet.time && len !== (b * 4 * DIV) / u)) delete m.time; else cur = m.time;
   }
   return sheet;
 }

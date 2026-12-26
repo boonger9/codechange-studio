@@ -23,7 +23,20 @@ function align(a, b, same, subCost = 1) {
   return pairs.reverse();
 }
 
-const flatEvents = (s) => s.measures.flatMap((m, mi) => m.events.filter((e) => !e.grace).map((e) => ({ ...e, mi, mnum: m.number })));
+// 겹친 음(화음)은 적힌 차례와 상관없이 높은 음부터 비교. 가사는 맨 위 음에 모음
+const flatEvents = (s) => s.measures.flatMap((m, mi) => {
+  const groups = [];
+  for (const e0 of m.events) {
+    if (e0.grace) continue;
+    const e = { ...e0, mi, mnum: m.number };
+    if (e.chordTone && groups.length) groups[groups.length - 1].push(e); else groups.push([e]);
+  }
+  return groups.flatMap((g) => {
+    if (g.length < 2) return g;
+    const lyrics = Object.assign({}, ...g.map((e) => e.lyrics));
+    return g.sort((x, y) => (y.midi || 0) - (x.midi || 0)).map((e, k) => ({ ...e, lyrics: k ? {} : lyrics }));
+  });
+});
 const flatChords = (s) => s.measures.flatMap((m, mi) => m.harmonies.map((h) => ({ ...h, mi, mnum: m.number })));
 
 export function compareScores(answerDoc, candDoc) {

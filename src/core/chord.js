@@ -53,7 +53,7 @@ export function chordSymbol(c) {
   }
   for (const d of degs) {
     const acc = d.alter > 0 ? '#' : d.alter < 0 ? 'b' : '';
-    s += d.type === 'add' && !d.alter ? `add${d.value}` : d.type === 'subtract' ? `(no${d.value})` : `(${acc}${d.value})`;
+    s += d.type === 'add' && !d.alter ? (d.value === 2 && c.kind === 'major' ? '2' : `add${d.value}`) : d.type === 'subtract' ? `(no${d.value})` : `(${acc}${d.value})`;
   }
   if (c.bass) s += '/' + noteName(c.bass);
   return s;
@@ -78,10 +78,12 @@ const QUALITY_ALIAS = [
 ];
 export function normalizeChordText(s) {
   let t = String(s).trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/\s+/g, '');
+  t = t.replace(/^([A-G][#b]?m?)6\/9/, '$16add9'); // C6/9
   const [main, ...rest] = t.split('/');
   const m = /^([A-G](?:#|b)?)(.*)$/.exec(main);
   if (!m) return t;
-  let q = m[2].replace(/^\((add\d+)\)$/, '$1');
+  let q = m[2].replace(/^\((add\d+)\)$/, '$1').replace(/^(7?)\((sus[24]?)\)$/, '$1$2'); // C(add9), D7(sus4)
+  if (q === '2') q = 'add2'; // G2 = 솔·시·레에 2음(라)을 더한 것
   for (const [re, rep] of QUALITY_ALIAS) if (re.test(q)) { q = rep; break; }
   return [m[1] + q, ...rest].join('/');
 }

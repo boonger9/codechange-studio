@@ -1,0 +1,56 @@
+// 화음 전주·중간 박자표·꾸밈음·붙은 코드·잉크 자리 (2026-12-26 새 악보 시험에서 나온 것)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ensureXml, parseMusicXml, transposeXml } from '../../src/core/index.js';
+import { parseChordSymbol } from '../../src/core/chord.js';
+import { compareScores } from '../../src/core/score.js';
+import { musicXmlToSheet, sheetToMusicXml } from '../../src/read/sheetjson.js';
+import { fixFalseGrace } from '../../src/read/hybrid.js';
+import { inkVerses } from '../../src/read/geoalign.js';
+await ensureXml();
+const n = (pos, dur, o = {}) => ({ pos, acc: '', dur, tie: false, lyrics: [], ...o });
+const sheet = {
+  title: '시험', keySignature: { sharps: 1, flats: 0 }, time: '4/4',
+  measures: [
+    { items: [n('G4', 'h', { tie: true, low: [{ pos: 'D4', acc: '', tie: true }, { pos: 'B3', acc: '', tie: false }] }), n('G4', 'h', { low: [{ pos: 'D4', acc: '', tie: false }] })] },
+    { time: '2/4', items: [n('A4', 'h', { low: [{ pos: 'C4', acc: '#', tie: false }] })] },
+    { time: '4/4', items: [n('F4', 'h.')] },
+    { items: [n('G4', 'q')] },
+  ],
+};
+test('겹친 음과 중간 박자표: 쓰고 다시 읽어도 그대로, 옮겨도 그대로', async () => {
+  const a = sheetToMusicXml(sheet);
+  assert.deepEqual(a.issues, []); // 3박 + 1박으로 갈라진 마디도 정상
+  const back = musicXmlToSheet(parseMusicXml(a.xml));
+  assert.equal(back.measures[0].items.length, 2);
+  assert.deepEqual(back.measures[0].items[0].low.map((q) => q.pos), ['D4', 'B3']);
+  assert.deepEqual(back.measures.map((m) => m.time || ''), ['', '2/4', '4/4', '']);
+  assert.equal(compareScores(parseMusicXml(a.xml), parseMusicXml(sheetToMusicXml(back).xml)).total, 0);
+  const t = await transposeXml(a.xml, 'A', 'up');
+  assert.equal(t.ok, true);
+  const tb = musicXmlToSheet(parseMusicXml(t.xml));
+  assert.deepEqual([tb.measures[0].items[0].pos, ...tb.measures[0].items[0].low.map((q) => q.pos)], ['A4', 'E4', 'C4']);
+});
+test('겹친 음은 적힌 차례가 달라도 같은 화음', () => {
+  const x = sheetToMusicXml(sheet).xml;
+  const y = x.replace(/<note>(<pitch><step>A<[\s\S]*?)<\/note><note><chord\/>([\s\S]*?)<\/note>/, '<note>$2</note><note><chord/>$1</note>');
+  assert.notEqual(x, y);
+  assert.equal(compareScores(parseMusicXml(x), parseMusicXml(y)).total, 0);
+});
+test('꾸밈음: 박자가 안 맞고 이음줄이 없으면 보통 음표로', () => {
+  const g = (extra, d) => `<measure number="1"><attributes><divisions>2</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><grace/><pitch><step>A</step><octave>4</octave></pitch><type>eighth</type>${extra}</note><note><pitch><step>A</step><octave>4</octave></pitch><duration>${d}</duration></note></measure>`;
+  assert.ok(!/<grace/.test(fixFalseGrace(g('', 7))));
+  assert.ok(/<grace/.test(fixFalseGrace(g('', 8))));
+  assert.ok(/<grace/.test(fixFalseGrace(g('<notations><slur type="start"/></notations>', 7))));
+});
+test('A2, D7(sus4), C6/9 코드', () => {
+  for (const [a, b] of [['A2/C#', 'A2/C#'], ['D7(sus4)', 'D7sus4'], ['C6/9', 'C6add9']]) assert.equal(parseChordSymbol(a).symbol, b);
+});
+test('잉크 덩어리를 글자 수만큼 나누기 (한 글자가 두 조각이어도)', () => {
+  const ink = [];
+  for (let k = 0; k < 6; k++) { ink.push([100 + k * 100, 200, 122 + k * 100, 240], [126 + k * 100, 200, 138 + k * 100, 240]); }
+  ink.push([160, 218, 180, 222]); // 늘임표
+  const r = inkVerses(ink, 100, 400, [6]);
+  assert.deepEqual(r[0].map((c) => c.x0), [100, 200, 300, 400, 500, 600]);
+  assert.equal(inkVerses(ink, 100, 400, [9]), null);
+});

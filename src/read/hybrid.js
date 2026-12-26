@@ -162,10 +162,51 @@ export function fixChordNames(sheet, chordReads, sysMeasures) {
   return fixes;
 }
 
-export function combinePage({ homrXml, aiSheet: rawAi, ocr = null }) {
+// 음표 프로그램이 보통 음표를 꾸밈음으로 잘못 본 것 되돌리기: 마디 박자가 안 맞고 이음줄이 없는 꾸밈음은 보통 음표
+// (열어주소서 9마디 = 잘못 본 것, 주의 손이 전주 = 이음줄 달린 진짜 꾸밈음)
+export function fixFalseGrace(xml) {
+  let div = 1, beats = 4, type = 4;
+  return xml.replace(/<measure\b[\s\S]*?<\/measure>/g, (m) => {
+    const num = (re, d) => { const x = re.exec(m); return x ? +x[1] : d; };
+    div = num(/<divisions>(\d+)</, div); beats = num(/<beats>(\d+)</, beats); type = num(/<beat-type>(\d+)</, type);
+    if (!/<grace\b/.test(m)) return m;
+    const NOTE = /<note\b[\s\S]*?<\/note>/g;
+    let total = 0;
+    for (const [n] of m.matchAll(NOTE)) if (!/<chord\s*\/>|<grace\b/.test(n)) total += +((/<duration>([\d.]+)</.exec(n) || [])[1] || 0);
+    if (total === (beats * 4 * div) / type) return m; // 박자가 꼭 맞으면 진짜 꾸밈음
+    const LEN = { quarter: 1, eighth: 0.5, '16th': 0.25 };
+    return m.replace(NOTE, (n) => {
+      if (!/<grace\b/.test(n) || /<slur\b/.test(n)) return n;
+      const d = (LEN[(/<type>([^<]+)</.exec(n) || [])[1]] || 0.5) * div;
+      return n.replace(/<grace\b[^>]*\/>/, '').replace('</pitch>', `</pitch><duration>${d}</duration>`);
+    });
+  });
+}
+
+// 코드 글자의 #을 옆 음표의 올림표로 잘못 본 것 지우기 (하나님의 부르심 전주: 'A2/C#' 바로 오른쪽의 높은 미)
+export function dropChordSharps(sheet, pos, ocr) {
+  if (!ocr || !ocr.lines) return 0;
+  const boxes = ocr.lines.filter((l) => /^[A-G]/.test(l.text || '')).map((l) => {
+    const xs = l.box.map((p) => p[0]), ys = l.box.map((p) => p[1]);
+    return { x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  });
+  const evs = sheet.measures.flatMap((m) => m.items.filter((it) => it.chord === undefined));
+  if (evs.length !== pos.length) return 0;
+  let n = 0;
+  evs.forEach((it, k) => {
+    if (!it.acc || pos[k].x === null) return;
+    const { x, y } = pos[k];
+    if (boxes.some((b) => { const h = b.y1 - b.y0; return x > b.x1 - h * 0.6 && x < b.x1 + h * 1.3 && y > b.y0 - h * 0.3 && y < b.y1 + h * 0.3; })) { it.acc = ''; n++; }
+  });
+  return n;
+}
+
+export function combinePage({ homrXml: homrRaw, aiSheet: rawAi, ocr = null }) {
+  const homrXml = fixFalseGrace(homrRaw);
   const aiSheet = sanitizeSheet(rawAi).sheet;
   const omrSheet = musicXmlToSheet(parseMusicXml(homrXml), { forceTreble: true });
   const pos = homrPositions(homrXml);
+  dropChordSharps(omrSheet, pos, ocr);
   markSystemEnds(omrSheet, pos);
   const m = mergeSheets(omrSheet, aiSheet);
   if (!ocr) return { sheet: m.sheet, suspects: m.suspects, notes: m.notes, report: null, omrSheet, aiSheet, seqSheet: m.sheet };
