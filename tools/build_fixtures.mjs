@@ -100,7 +100,8 @@ export function buildSong(song) {
       total += dur;
       // 한 음 위에 코드 여러 개: 음 길이를 고르게 나눔
       pendingChords.forEach((c, k) => {
-        const off = Math.round((dur * k) / pendingChords.length);
+        const even = (dur * k) / pendingChords.length;
+        const off = dur >= pendingChords.length * DIV ? Math.round(even / DIV) * DIV : Math.round(even);
         out += off ? harmonyXml(c).replace('</harmony>', `<offset>${off}</offset></harmony>`) : harmonyXml(c);
       });
       pendingChords = [];
@@ -144,7 +145,7 @@ export function buildSong(song) {
       }
       out += `</note>`;
     }
-    const expect = song.pickup && mi === 0 ? song.pickup * DIV : (mi === measures.length - 1 && song.lastLen ? song.lastLen * DIV : fullLen);
+    const expect = opt.len ? Math.round(opt.len * DIV) : song.pickup && mi === 0 ? song.pickup * DIV : (mi === measures.length - 1 && song.lastLen ? song.lastLen * DIV : fullLen);
     if (total !== expect) throw new Error(`박자 합계 오류: ${title} ${num}마디 = ${total}, 기대 ${expect}`);
     if (opt.fine) out += `<direction placement="above"><direction-type><words>Fine</words></direction-type><sound fine="yes"/></direction>`;
     if (opt.ds) out += `<direction placement="above"><direction-type><words>${opt.ds === true ? 'D.S. al Fine' : esc(opt.ds)}</words></direction-type><sound dalsegno="segno"/></direction>`;

@@ -178,7 +178,10 @@ export function mergeSheets(omr, ai) {
     const oNotes = om.items.filter(isNote).length;
     const aNotes = (am.items || []).filter(isNote).length;
     const oLen = measureLen(om), aLen = measureLen(am);
-    if (oLen !== aLen || oNotes !== aNotes) {
+    // 줄이 바뀌며 갈라진 마디(3.5박 + 0.5박)와 못갖춘마디를 채우는 끝 마디는 짧은 것이 맞음 (2026-12-26 드라이브 악보)
+    const nextM = out.measures[oi + 1], prevM = out.measures[oi - 1];
+    const splitBar = oLen < full && ((nextM && oLen + measureLen(nextM) === full) || (prevM && oLen + measureLen(prevM) === full) || (!nextM && oLen + measureLen(out.measures[0]) === full));
+    if (!splitBar && (oLen !== aLen || oNotes !== aNotes)) {
       // 복구: 음표 프로그램 쪽 마디 박자가 틀리고(못갖춘마디 제외) AI 쪽은 맞으면 → 이 마디는 AI 읽기로 바꿔 끼움
       const edge = oi === 0 || oi === lastIdx;
       // AI 마디가 정말 같은 마디인지(음높이가 비슷한지) 확인 — 마디 짝이 밀렸으면 엉뚱한 음으로 바뀜 (사진 5번, 2026-12-04)

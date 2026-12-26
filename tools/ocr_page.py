@@ -6,6 +6,7 @@ import json
 import os
 import sys
 
+from ink import ink_boxes
 from rapidocr import LangRec, ModelType, OCRVersion, RapidOCR
 
 
@@ -48,7 +49,7 @@ def main():
                 lines.append({"text": txt, "score": float(score), "box": box, "chars": chars})
         stem = os.path.splitext(os.path.basename(path))[0]
         with open(os.path.join(out_dir, stem + ".ocr.json"), "w", encoding="utf-8") as f:
-            json.dump({"image": path, "model": ver, "lines": lines}, f, ensure_ascii=False)
+            json.dump({"image": path, "model": ver, "lines": lines, "ink": ink_boxes(path)}, f, ensure_ascii=False)
         print(f"{stem}: 글자 줄 {len(lines)}개, 글자 {sum(len(l['chars']) for l in lines)}개 ({ver})")
 
 

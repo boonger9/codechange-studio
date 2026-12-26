@@ -132,7 +132,8 @@ export function sheetToMusicXml(sheet) {
       // (2026-12-25 열어주소서 6마디: 온음표 위 F/C → Dm/C)
       if (pendingChords.length > 1 && d < 2 * DIV) pendingChords = pendingChords.slice(-1);
       pendingChords.forEach((x, k) => {
-        const off = Math.round((d * k) / pendingChords.length);
+        const even = (d * k) / pendingChords.length;
+        const off = d >= pendingChords.length * DIV ? Math.round(even / DIV) * DIV : Math.round(even); // 박 머리에 맞춤 (점2분음표 위 두 코드 = 1박·3박)
         out += off ? x.replace('</harmony>', `<offset>${off}</offset></harmony>`) : x;
       });
       pendingChords = [];
