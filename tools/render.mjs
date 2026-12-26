@@ -1,4 +1,5 @@
 // MusicXML → SVG(쪽별) 그리기. 사용: node tools/render.mjs 입력.musicxml 출력접두어 [transpose]
+import { addBeams } from '../src/core/beams.js';
 import fs from 'node:fs';
 import createVerovioModule from 'verovio/wasm';
 import { VerovioToolkit } from 'verovio/esm';
@@ -16,6 +17,7 @@ export const A4_OPTIONS = {
   breaks: 'auto', svgViewBox: true,
 };
 
+// 꼬리 묶기(addBeams)는 여기서 하지 않는다: 시험용 그림·미리 잰 음표 위치가 묶지 않은 그림 기준이라서
 export function renderPages(tk, xml, extra = {}) {
   tk.setOptions({ ...A4_OPTIONS, ...extra });
   if (!tk.loadData(xml)) throw new Error('Verovio가 악보를 읽지 못함');
@@ -28,7 +30,7 @@ export function renderPages(tk, xml, extra = {}) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const [, , input, prefix, transpose] = process.argv;
   const tk = await makeToolkit();
-  const pages = renderPages(tk, fs.readFileSync(input, 'utf8'), transpose ? { transpose } : {});
+  const pages = renderPages(tk, addBeams(fs.readFileSync(input, 'utf8')), transpose ? { transpose } : {});
   pages.forEach((svg, i) => fs.writeFileSync(`${prefix}_p${i + 1}.svg`, svg));
   console.log(input, '→', pages.length, '쪽');
 }

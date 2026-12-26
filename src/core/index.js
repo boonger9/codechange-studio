@@ -22,3 +22,5 @@ export async function transposeXml(xmlText, targetTonic, direction = 'nearest') 
   const check = verifyTransposition(orig, parseMusicXml(outText), plan.interval);
   return { ok: check.ok, xml: outText, plan, stats, check };
 }
+
+export { addBeams } from './beams.js';

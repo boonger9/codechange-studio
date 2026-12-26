@@ -2,7 +2,7 @@
 // 되는 것: 구글 로그인 + 초청 명단, 곡 공유(Firestore), MusicXML 올리기, 키 바꾸기(자체 엔진 + 검산),
 //          화면 보기, A4 인쇄·PDF, MusicXML 내려받기, 초청 관리(관리자)
 // 곧 연결할 것: 사진·PDF 악보 읽기, 찬양팀 링크, 수정 요청
-import { transposeXml, ensureXml, parseMusicXml } from './lib/core/index.js';
+import { transposeXml, addBeams, ensureXml, parseMusicXml } from './lib/core/index.js';
 import { tonicOf } from './lib/core/pitch.js';
 import { firebaseConfig, WORKER_KICK_URL } from './firebase-config.js';
 import * as fb from './lib/fb.js';
@@ -49,21 +49,24 @@ function toolkit() {
   return tkPromise;
 }
 const BASE = { footer: 'none', header: 'auto', lyricSize: 4.0, lyricTopMinMargin: 7.0, spacingSystem: 14, spacingStaff: 12, breaks: 'auto', svgViewBox: true, scale: 45 };
-const A4 = { ...BASE, pageWidth: 2100, pageHeight: 2970, pageMarginTop: 120, pageMarginBottom: 120, pageMarginLeft: 120, pageMarginRight: 120, adjustPageHeight: false };
+// 가사끼리 겹치지 않게 (2026-12-26 측정: 겹침 16곳 → 넓은 화면·A4 0곳, 폰 1곳). 폰은 간격을 넓히면 줄 수가 두 배가 되어 글자를 조금 줄인다
+const WIDE = { lyricSize: 4.0, spacingLinear: 0.35, spacingNonLinear: 0.6 };
+const PHONE = { lyricSize: 3.4, spacingLinear: 0.25, spacingNonLinear: 0.6 };
+const A4 = { ...BASE, ...WIDE, pageWidth: 2100, pageHeight: 2970, pageMarginTop: 120, pageMarginBottom: 120, pageMarginLeft: 120, pageMarginRight: 120, adjustPageHeight: false };
 
 async function renderScreen(xml, el) {
   const tk = await toolkit();
   const w = el.clientWidth || 800;
   const pageWidth = Math.max(850, Math.min(2100, Math.round(w * 2.4)));
-  tk.setOptions({ ...BASE, pageWidth, pageHeight: 60000, pageMarginTop: 60, pageMarginBottom: 60, pageMarginLeft: 50, pageMarginRight: 50, adjustPageHeight: true });
-  if (!tk.loadData(xml)) throw new Error('악보를 그리지 못했습니다.');
+  tk.setOptions({ ...BASE, ...(pageWidth < 1500 ? PHONE : WIDE), pageWidth, pageHeight: 60000, pageMarginTop: 60, pageMarginBottom: 60, pageMarginLeft: 50, pageMarginRight: 50, adjustPageHeight: true });
+  if (!tk.loadData(addBeams(xml))) throw new Error('악보를 그리지 못했습니다.');
   el.innerHTML = '';
   for (let i = 1; i <= tk.getPageCount(); i++) { const d = document.createElement('div'); d.className = 'page'; d.innerHTML = tk.renderToSVG(i); el.appendChild(d); }
 }
 async function renderA4(xml, el) {
   const tk = await toolkit();
   tk.setOptions(A4);
-  if (!tk.loadData(xml)) throw new Error('악보를 그리지 못했습니다.');
+  if (!tk.loadData(addBeams(xml))) throw new Error('악보를 그리지 못했습니다.');
   el.innerHTML = '';
   for (let i = 1; i <= tk.getPageCount(); i++) { const d = document.createElement('div'); d.className = 'a4'; d.innerHTML = tk.renderToSVG(i); el.appendChild(d); }
 }

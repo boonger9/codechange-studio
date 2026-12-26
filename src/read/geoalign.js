@@ -523,6 +523,8 @@ export function geoAttach(omr, pos, ocr, ai = null) {
         // (2026-12-07 나는 아네 1~2절)
         // 확대 읽기와 전체 읽기의 글자 수가 같고 가사 자리 수와도 같으면 한 음에 한 글자 (2026-12-25 열어주소서 1번째 줄)
         const zoomN = ai && ai.lyricsReads && ai.lyricsReads.length === systems.length ? ((ai.lyricsReads[si] || [])[vi] || []).filter((x) => String(x).trim()).length : 0;
+        // 전체 읽기가 글자를 빠뜨렸고 확대 읽기만 자리 수와 맞으면 확대 읽기 글자를 쓴다
+        if (vi === 0 && zoomN === slots.length && aiSyl.length < zoomN) aiSyl.splice(0, aiSyl.length, ...ai.lyricsReads[si][vi].map((x) => String(x).trim()).filter(Boolean));
         if (vi === 0 && aiSyl.length === slots.length && zoomN === slots.length) anchors = aiSyl.map((t, i) => ({ ai: i, slot: i, x: slots[i].x, same: true }));
         const sameShare = anchors.length ? anchors.filter((a) => a.same).length / anchors.length : 0;
         if (sameShare < 0.15) {
@@ -697,6 +699,11 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       if (t.at && t.at.atStart && e.mi === t.at.mi) {
         const k1 = evs.indexOf(e), f1 = evs[k1 - 1];
         if (f1 && f1.mi === e.mi && (!evs[k1 - 2] || evs[k1 - 2].mi !== e.mi) && !claimed.has(f1)) { e = f1; claimed.add(e); }
+      }
+      // 앞당겨 부르는 음(박 사이에서 시작해 다음 박으로 붙임줄)의 코드는, 글자가 음 머리보다 오른쪽이면 박에 있는 다음 음 위 (임재 4·19마디)
+      {
+        const f2 = evs[evs.indexOf(e) + 1];
+        if (e.it.tie && f2 && f2.it.pos === e.it.pos && !claimed.has(f2) && e.t % 24 !== 0 && f2.t % 24 === 0 && t.nx > e.x) { e = f2; claimed.add(e); }
       }
       const name = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
       if (!CHORD_START.test(name)) continue;
