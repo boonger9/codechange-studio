@@ -3,6 +3,11 @@
 //  - 최신 모델이 붐벼서 503(high demand) 반복, 일부 요청은 5분 넘게 응답 없음 → 요청마다 제한 시간 + 모델 자동 교체
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
+async function memoKey(prompt, images) {
+  const buf = new TextEncoder().encode([prompt, ...images.map((i) => i.base64)].join('\n'));
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
+}
+
 export class GeminiClient {
   constructor({ apiKey, model = null, log = () => {}, minIntervalMs = 4500, timeoutMs = 150000, allowLite = true }) {
     this.allowLite = allowLite;
@@ -84,7 +89,23 @@ export class GeminiClient {
   }
 
   /** prompt + 이미지들 → JSON 객체 */
-  async json(prompt, images = [], { temperature = 0 } = {}) {
+  // memo({ get(key), set(key, 값) })가 있으면 이미 받은 답을 다시 씀 → 한 곡을 읽다 하루 한도가 끝나도 다음 날 이어서 읽음
+  async json(prompt, images = [], opt = {}) {
+    if (!this.memo) return this.request(prompt, images, opt);
+    const key = await memoKey(prompt, images);
+    this.served ||= new Set();
+    // 같은 실행에서 같은 질문을 또 하면 앞 답이 못 쓸 답이었다는 뜻 → 새로 물음
+    if (!this.served.has(key)) {
+      this.served.add(key);
+      const old = await Promise.resolve(this.memo.get(key)).catch(() => null);
+      if (old) { this.log('  저장해 둔 답을 다시 씀'); return old; }
+    }
+    const v = await this.request(prompt, images, opt);
+    await Promise.resolve(this.memo.set(key, v, this.model)).catch(() => {});
+    return v;
+  }
+
+  async request(prompt, images = [], { temperature = 0 } = {}) {
     if (!this.models) await this.warmup();
     const parts = [{ text: prompt }];
     for (const img of images) parts.push({ inline_data: { mime_type: img.mime || 'image/png', data: img.base64 } });

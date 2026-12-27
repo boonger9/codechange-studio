@@ -17,6 +17,15 @@ const log = (s) => console.log(s);
 const client = process.env.GEMINI_API_KEY ? new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, model: args.model && args.model !== true ? args.model : null, log, allowLite: !args['no-lite'] }) : null;
 const cacheDir = 'results/ai-cache';
 fs.mkdirSync(cacheDir, { recursive: true });
+// 읽다 끊긴 곡의 조각 저장 (--memo). 답에 가사가 들어 있으므로 비공개 저장소에서만 씀
+if (client && args.memo) {
+  const md = `${cacheDir}/parts`;
+  fs.mkdirSync(md, { recursive: true });
+  client.memo = {
+    get: async (k) => (fs.existsSync(`${md}/${k}.json`) ? JSON.parse(fs.readFileSync(`${md}/${k}.json`, 'utf8')) : null),
+    set: async (k, v, model) => { if (!/lite/.test(model || '')) fs.writeFileSync(`${md}/${k}.json`, JSON.stringify(v)); },
+  };
+}
 
 const sheets = fs.readdirSync(sheetsDir).filter((f) => /\.(png|jpe?g)$/i.test(f)).sort().filter((f) => !args.only || f.includes(`answer_${args.only}`));
 const cats = ['음높이', '길이', '쉼표', '붙임줄', '가사', '코드', '코드 위치', '음표 빠짐·추가', '조표·박자표', '마디 수', '반복·기호'];

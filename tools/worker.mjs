@@ -140,6 +140,12 @@ async function doRead(ref, job) {
 
     // 3) AI(가사·코드) → 합치기
     const c = await ai();
+    // 읽은 조각을 작업 아래 저장 → 하루 한도로 끊겨도 다음 실행에서 이어 읽음
+    const memo = ref.collection('ai');
+    c.memo = {
+      get: async (k) => { const d = await memo.doc(k).get(); return d.exists ? JSON.parse(d.get('json')) : null; },
+      set: async (k, v) => { await memo.doc(k).set({ json: JSON.stringify(v) }); },
+    };
     const combined = [];
     let title = '';
     for (const p of pages) {
@@ -178,6 +184,7 @@ async function doRead(ref, job) {
     // 올린 사진 조각은 지움 (저장 공간 절약)
     const batch = db.batch();
     parts.docs.forEach((d) => batch.delete(d.ref));
+    (await ref.collection('ai').get()).docs.forEach((d) => batch.delete(d.ref));
     await batch.commit();
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
