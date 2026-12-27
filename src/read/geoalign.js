@@ -127,6 +127,7 @@ function segmentBand({ y0, y1, c }, n) {
     if (l && ov > 0.3 * Math.min(l.x1 - l.x0, b[2] - b[0])) { l.x0 = Math.min(l.x0, b[0]); l.x1 = Math.max(l.x1, b[2]); l.y0 = Math.min(l.y0, b[1]); l.y1 = Math.max(l.y1, b[3]); } else atoms.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] });
   }
   const A = atoms.filter((a) => a.y1 - a.y0 > H * 0.25); // 낮은 것 = 늘임표(—)·점
+  const dashes = atoms.filter((a) => a.y1 - a.y0 <= H * 0.25 && a.x1 - a.x0 > H * 0.2 && (a.y0 + a.y1) / 2 > y0 + H * 0.25 && (a.y0 + a.y1) / 2 < y0 + H * 0.8).map((a) => (a.x0 + a.x1) / 2);
   const m = A.length;
   if (m < n || m > n * 4) return null;
   let best = null;
@@ -154,15 +155,18 @@ function segmentBand({ y0, y1, c }, n) {
       best = { cost: D[m][n], cs, e };
     }
   }
-  return best && best.cost / n < 0.16 ? best.cs.map((x) => ({ ...x, e: best.e })) : null;
+  return best && best.cost / n < 0.16 ? Object.assign(best.cs.map((x) => ({ ...x, e: best.e })), { dashes }) : null;
 }
 // 글자 상자 → 음표 번호 (차례 유지, 모든 글자를 놓음). 못 놓으면 null
+const okNum = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
 function placeByX(cs, free, n) {
   if (n > free.length) return null;
   const e = cs[0].e;
   let off = new Array(n).fill(0), res = null;
+  // 음표 바로 아래에 늘임표(—)가 있으면 그 음에는 글자가 없음
+  const dashed = free.map((s) => ((cs.dashes || []).some((x) => Math.abs(x - s.x) < e * 0.3) ? 1 : 0));
   for (let pass = 0; pass < 2; pass++) {
-    const pairs = alignDP(cs.map((c, j) => ({ c, j })), free.map((s, k) => ({ s, k })), (a, b) => Math.min(3, Math.abs(a.c.cx - off[a.j] - b.s.x) / e), () => 50, () => 0.3);
+    const pairs = alignDP(cs.map((c, j) => ({ c, j })), free.map((s, k) => ({ s, k })), (a, b) => Math.min(3, Math.abs(a.c.cx - off[a.j] - b.s.x) / e) + dashed[b.k] * 0.6, () => 50, () => 0.3);
     res = new Array(n).fill(-1);
     for (const [a, b] of pairs) if (a && b) res[a.j] = b.k;
     if (res.includes(-1)) return null;
@@ -722,6 +726,11 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     }
   }
   report.sysMeasures = systems.map((x) => x.measures || []);
+  // '1.C' '] 2.C': 괄호 번호와 붙어 읽힌 코드에서 번호 떼기
+  for (const t of tokens) {
+    const m = /^[\[\]|]*\s*[1-4][.,]\s*(?=[A-G])/.exec(t.t);
+    if (m && okNum(t.t.slice(m[0].length))) { t.x0 += ((t.x1 - t.x0) * m[0].length) / t.t.length; t.t = t.t.slice(m[0].length); }
+  }
   // 붙어서 한 덩어리로 읽힌 코드 두 개 나누기 (D#m7(b5)E → D#m7(b5) + E)
   const okChord = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
   const splits = (x) => { for (let k = x.length - 1; k > 0; k--) { const b = x.slice(k); if (/^[A-G]/.test(b) && okChord(x.slice(0, k)) && (okChord(b) || splits(b))) return true; } return false; };
@@ -802,7 +811,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       const d0 = Math.abs(t.nx - e.x);
       let best = e, bd = d0;
       for (const n of evs) { if (n.lyricX0 !== undefined) continue; const d = Math.abs(t.nx - n.x); if (d < bd) { best = n; bd = d; } }
-      if (best !== e && bd + gap * 0.35 < d0) viaLyric.set(t, best);
+      if (best !== e && bd + gap * 0.25 < d0) viaLyric.set(t, best);
     }
     // 2순위: 음표 위치
     const rest = toks.filter((t) => !viaLyric.has(t));
@@ -822,7 +831,8 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       // 같은 마디의 둘째 음에 붙었어도 AI가 첫머리라고 봤고 첫 음이 비어 있으면 첫 음으로 (열어주소서 19마디)
       if (t.at && t.at.atStart && e.mi === t.at.mi) {
         const k1 = evs.indexOf(e), f1 = evs[k1 - 1];
-        if (f1 && f1.mi === e.mi && (!evs[k1 - 2] || evs[k1 - 2].mi !== e.mi) && !claimed.has(f1)) { e = f1; claimed.add(e); }
+        if (f1 && f1.mi === e.mi && (!evs[k1 - 2] || evs[k1 - 2].mi !== e.mi) && !claimed.has(f1)
+          && Math.abs(t.nx - f1.x) < Math.abs(t.nx - e.x) * 3) { e = f1; claimed.add(e); }
       }
       // 앞당겨 부르는 음(박 사이에서 시작해 다음 박으로 붙임줄)의 코드는, 글자가 음 머리보다 오른쪽이면 박에 있는 다음 음 위 (임재 4·19마디)
       {

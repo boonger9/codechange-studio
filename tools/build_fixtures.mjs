@@ -37,7 +37,7 @@ function parseChord(s) {
   if (m && !(m[3] in KINDS)) {
     // 기본 표에 없는 코드(m6, 9, dim7, m7b5, aug7 …)는 본 프로그램의 해석기로
     const c = parseChordSymbol(s);
-    const r = { root: c.root.step, rootAlter: c.root.alter, kind: c.kind, text: '' };
+    const r = { root: c.root.step, rootAlter: c.root.alter, kind: c.kind, text: '', degrees: c.degrees };
     if (c.bass) { r.bass = c.bass.step; r.bassAlter = c.bass.alter; }
     return r;
   }
@@ -57,12 +57,13 @@ function harmonyXml(c) {
   let x = `<harmony><root><root-step>${c.root}</root-step>${c.rootAlter ? `<root-alter>${c.rootAlter}</root-alter>` : ''}</root>`;
   x += `<kind text="${c.text}">${c.kind}</kind>`;
   if (c.bass) x += `<bass><bass-step>${c.bass}</bass-step>${c.bassAlter ? `<bass-alter>${c.bassAlter}</bass-alter>` : ''}</bass>`;
+  for (const d of c.degrees || []) x += `<degree><degree-value>${d.value}</degree-value><degree-alter>${d.alter}</degree-alter><degree-type>${d.type}</degree-type></degree>`;
   return x + '</harmony>';
 }
 
 export function buildSong(song) {
   const { title, fifths, beats, beatType, measures, verses } = song;
-  const fullLen = (beats * 4 * DIV) / beatType;
+  let fullLen = (beats * 4 * DIV) / beatType;
   // 가사 배정 순서용 카운터
   const verseSyl = verses.map((v) => [...v.replace(/\s/g, '')]);
   let sylIdx = 0;
@@ -77,6 +78,11 @@ export function buildSong(song) {
       out += `<time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>`;
     }
     const opt = ms.opt || {};
+    if (opt.time) { // 중간 박자표 변경
+      const [b, u] = opt.time.split('/').map(Number);
+      fullLen = (b * 4 * DIV) / u;
+      out += `<attributes><time><beats>${b}</beats><beat-type>${u}</beat-type></time></attributes>`;
+    }
     if (opt.repeatStart || opt.ending) {
       out += `<barline location="left">`;
       if (opt.ending) out += `<ending number="${opt.ending}" type="start"/>`;
@@ -100,7 +106,8 @@ export function buildSong(song) {
       total += dur;
       // 한 음 위에 코드 여러 개: 음 길이를 고르게 나눔
       pendingChords.forEach((c, k) => {
-        const even = (dur * k) / pendingChords.length;
+        // 온음표 위 세 코드 = 1·3·4박 (Dsus–D 마침에서 흔한 모양)
+        const even = dur === 4 * DIV && pendingChords.length === 3 ? [0, 2, 3][k] * DIV : (dur * k) / pendingChords.length;
         const off = dur >= pendingChords.length * DIV ? Math.round(even / DIV) * DIV : Math.round(even);
         out += off ? harmonyXml(c).replace('</harmony>', `<offset>${off}</offset></harmony>`) : harmonyXml(c);
       });
@@ -117,7 +124,8 @@ export function buildSong(song) {
         out += `<note><rest/><duration>${dur}</duration><voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}${tm}${tupX ? `<notations>${tupX}</notations>` : ''}</note>`;
         continue;
       }
-      const pi = parsePitch(p);
+      const [top, ...low] = p.split('+'); // A5+C5 = 겹친 음(화음), 맨 위 음부터
+      const pi = parsePitch(top);
       const tieStop = tieOpen;
       tieOpen = tieStart;
       const keyA = pi.step + pi.octave in accState ? accState[pi.step + pi.octave] : keyAlter(fifths, pi.step);
@@ -144,6 +152,11 @@ export function buildSong(song) {
         sylIdx++;
       }
       out += `</note>`;
+      for (const q of low) {
+        const li = parsePitch(q), k = li.step + li.octave, was = k in accState ? accState[k] : keyAlter(fifths, li.step);
+        if (li.alter !== was) accState[k] = li.alter;
+        out += `<note><chord/><pitch><step>${li.step}</step>${li.alter ? `<alter>${li.alter}</alter>` : ''}<octave>${li.octave}</octave></pitch><duration>${dur}</duration>${tieStop ? '<tie type="stop"/>' : ''}${tieStart ? '<tie type="start"/>' : ''}<voice>1</voice><type>${TYPE[base]}</type>${dotted ? '<dot/>' : ''}${li.alter !== was ? `<accidental>${{ '-1': 'flat', 0: 'natural', 1: 'sharp' }[li.alter]}</accidental>` : ''}${tm}</note>`;
+      }
     }
     const expect = opt.len ? Math.round(opt.len * DIV) : song.pickup && mi === 0 ? song.pickup * DIV : (mi === measures.length - 1 && song.lastLen ? song.lastLen * DIV : fullLen);
     if (total !== expect) throw new Error(`박자 합계 오류: ${title} ${num}마디 = ${total}, 기대 ${expect}`);

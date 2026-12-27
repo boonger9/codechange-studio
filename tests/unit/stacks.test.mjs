@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { ensureXml, parseMusicXml, transposeXml } from '../../src/core/index.js';
 import { parseChordSymbol } from '../../src/core/chord.js';
 import { compareScores } from '../../src/core/score.js';
-import { musicXmlToSheet, sheetToMusicXml } from '../../src/read/sheetjson.js';
+import { musicXmlToSheet, sanitizeSheet, sheetToMusicXml } from '../../src/read/sheetjson.js';
 import { fixFalseGrace } from '../../src/read/hybrid.js';
 import { inkVerses } from '../../src/read/geoalign.js';
 await ensureXml();
@@ -53,4 +53,9 @@ test('잉크 덩어리를 글자 수만큼 나누기 (한 글자가 두 조각�
   const r = inkVerses(ink, 100, 400, [6]);
   assert.deepEqual(r[0].map((c) => c.x0), [100, 200, 300, 400, 500, 600]);
   assert.equal(inkVerses(ink, 100, 400, [9]), null);
+});
+test('AI가 코드 둘을 한 칸에 적거나 코드만 있는 마디로 뗀 것', () => {
+  const r = sanitizeSheet({ measures: [{ items: [{ chord: 'C' }, { pos: 'G4', dur: 'w' }] }, { items: [{ chord: 'Dsus D' }] }] }).sheet;
+  assert.equal(r.measures.length, 1);
+  assert.deepEqual(r.measures[0].items.map((i) => i.chord || i.pos), ['C', 'Dsus', 'D', 'G4']);
 });

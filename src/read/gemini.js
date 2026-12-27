@@ -69,9 +69,16 @@ export class GeminiClient {
     throw new Error('지금 답하는 Gemini 모델이 없습니다. 잠시 뒤 다시 시도해 주세요.');
   }
 
-  switchModel(why) {
-    if (!this.models || this.mi + 1 >= this.models.length) return false;
-    this.mi++;
+  /** 다음 모델로. gone=true(하루 한도·없는 모델)면 다시 안 쓰고, 뒤가 없으면 앞에서 붐벼서 건너뛴 모델로 되돌아감 */
+  switchModel(why, gone = false) {
+    if (!this.models) return false;
+    this.gone ||= new Set();
+    if (gone) this.gone.add(this.model);
+    const ok = (i) => !this.gone.has(this.models[i]);
+    let next = this.models.findIndex((_, i) => i > this.mi && ok(i));
+    if (next < 0 && gone) next = this.models.findIndex((_, i) => ok(i));
+    if (next < 0) return false;
+    this.mi = next;
     this.log(`모델 교체 → ${this.model} (${why})`);
     return true;
   }
@@ -101,12 +108,12 @@ export class GeminiClient {
         continue;
       }
       const sec = Math.round((Date.now() - t0) / 1000);
-      if (r.status === 404 && this.switchModel('모델 없음(404)')) { failsOnModel = 0; continue; }
+      if (r.status === 404 && this.switchModel('모델 없음(404)', true)) { failsOnModel = 0; continue; }
       if (r.status === 429) {
         const q = (text.match(/"quotaMetric":\s*"([^"]+)"|"quotaId":\s*"([^"]+)"|"quotaValue":\s*"?(\d+)/g) || []).join(' ');
         this.log(`  429 한도: ${q || text.slice(0, 160).replace(/\s+/g, ' ')}`);
         if (/per.?day|PerDay|daily/i.test(text)) {
-          if (this.switchModel('이 모델의 하루 한도 소진')) { failsOnModel = 0; continue; }
+          if (this.switchModel('이 모델의 하루 한도 소진', true)) { failsOnModel = 0; continue; }
           throw new Error('오늘의 무료 사용량을 다 썼습니다 (하루 한도).');
         }
         this.log(`  분당 한도 — 30초 대기`);

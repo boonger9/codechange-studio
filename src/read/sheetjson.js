@@ -51,10 +51,27 @@ function chordXml(sym) {
 
 /** AI가 준 JSON 정리: 필요한 칸이 빠진 항목은 버리고 기록 (프로그램이 멈추지 않게) */
 export function sanitizeSheet(sheet) {
+  // 음표 없이 코드만 있는 마디 = 앞 마디의 긴 음 위 코드를 따로 뗀 것 → 앞 마디로 합침 (주님은 신실하고 22마디)
+  const kept = [];
+  for (const m of sheet.measures || []) {
+    const its = m && Array.isArray(m.items) ? m.items : null, prev = kept[kept.length - 1];
+    const only = its && its.length && its.every((i) => i && typeof i.chord === 'string');
+    const sung = only && prev && Array.isArray(prev.items) ? prev.items.filter((i) => i && i.chord === undefined) : [];
+    if (sung.length === 1 && /^[wh]/.test(sung[0].dur || sung[0].rest || '')) {
+      const k = prev.items.indexOf(sung[0]);
+      kept[kept.length - 1] = { ...prev, barEnd: m.barEnd || prev.barEnd, repeatEnd: prev.repeatEnd || m.repeatEnd, items: [...prev.items.slice(0, k), ...its, ...prev.items.slice(k)] };
+    } else kept.push(m);
+  }
+  if (sheet.measures) sheet = { ...sheet, measures: kept };
   const dropped = [];
   const ok = (code) => typeof code === 'string' && /^(w|h|q|8|16|32)t?\.*$/.test(code.trim());
   const measures = (sheet.measures || []).filter((m) => m && typeof m === 'object').map((m, i) => {
-    const items = (Array.isArray(m.items) ? m.items : []).filter((it) => {
+    // AI가 한 칸에 코드 둘을 적은 것('Dsus D') 나누기
+    const flat = (Array.isArray(m.items) ? m.items : []).flatMap((it) => {
+      const parts = it && typeof it.chord === 'string' ? it.chord.trim().split(/\s+/) : [];
+      return parts.length > 1 && parts.every((p) => /^[A-G]/.test(p)) ? parts.map((chord) => ({ ...it, chord })) : [it];
+    });
+    const items = flat.filter((it) => {
       if (!it || typeof it !== 'object') { dropped.push({ index: i, why: '항목 형식 이상' }); return false; }
       if (it.chord !== undefined) {
         if (typeof it.chord !== 'string' || !it.chord.trim()) return false;
@@ -142,7 +159,8 @@ export function sheetToMusicXml(sheet) {
       // (2026-12-25 열어주소서 6마디: 온음표 위 F/C → Dm/C)
       if (pendingChords.length > 1 && d < 2 * DIV) pendingChords = pendingChords.slice(-1);
       pendingChords.forEach((x, k) => {
-        const even = (d * k) / pendingChords.length;
+        // 온음표 위 세 코드 = 1·3·4박 (Dsus–D 마침에서 흔한 모양)
+        const even = d === 4 * DIV && pendingChords.length === 3 ? [0, 2, 3][k] * DIV : (d * k) / pendingChords.length;
         const off = d >= pendingChords.length * DIV ? Math.round(even / DIV) * DIV : Math.round(even); // 박 머리에 맞춤 (점2분음표 위 두 코드 = 1박·3박)
         out += off ? x.replace('</harmony>', `<offset>${off}</offset></harmony>`) : x;
       });
