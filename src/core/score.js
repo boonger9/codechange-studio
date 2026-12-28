@@ -54,8 +54,10 @@ export function compareScores(answerDoc, candDoc) {
   const timesA = A.measures.flatMap((m) => m.times).join(',');
   const timesB = B.measures.flatMap((m) => m.times).join(',');
   if (timesA !== timesB) add('조표·박자표', '박자표', timesA, timesB);
-  const marksA = A.measures.map((m) => m.marks.map((x) => `${m.number}:${x}`)).flat();
-  const marksB = B.measures.map((m) => m.marks.map((x) => `${m.number}:${x}`)).flat();
+  // Intro·Verse 같은 구역 이름과 빠르기는 음악 내용이 아니라 채점에서 뺌
+  const isLabel = (x) => /^words:(\[?(intro|verse|chorus|bridge|interlude|outro|ending|tag|pre-?chorus|전주|간주|후렴|후주)\b.*|.{0,3}=\s*\d{2,3})$/i.test(x);
+  const marksA = A.measures.map((m) => m.marks.filter((x) => !isLabel(x)).map((x) => `${m.number}:${x}`)).flat();
+  const marksB = B.measures.map((m) => m.marks.filter((x) => !isLabel(x)).map((x) => `${m.number}:${x}`)).flat();
   for (const [x, y] of align(marksA, marksB, (p, q) => (p === q ? 0 : 2))) {
     if (!x || !y) add('반복·기호', (x || y).split(':')[0] + '마디', x || '(없음)', y || '(없음)');
   }

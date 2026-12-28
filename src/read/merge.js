@@ -295,6 +295,15 @@ export function mergeSheets(omr, ai) {
       notes.push(`${oi + 1}번째 마디 도돌이표 판단이 서로 다름`);
     }
   }
+  // 짝을 못 찾은 AI 마디의 구역 이름(Verse·Chorus…)은 바로 뒤 짝 있는 마디로 옮겨 살림
+  const paired = new Map(pairs.map(([o, x]) => [x, o]));
+  ai.measures.forEach((am, x) => {
+    if (paired.has(x)) return;
+    const labels = (am.texts || []).filter((t) => /^(intro|verse|chorus|bridge|interlude|outro|ending|tag|pre-?chorus)\b/i.test(String(t).trim()));
+    let k = x + 1;
+    while (k < ai.measures.length && !paired.has(k)) k++;
+    if (labels.length && paired.has(k)) { const om = out.measures[paired.get(k)]; om.texts = [...new Set([...labels, ...(om.texts || [])])]; }
+  });
   // 음표 프로그램만 본 1·2번 괄호는 도돌이표나 다른 번호 괄호가 이어질 때만 인정 (2026-12-25 열어주소서 9마디 헛 괄호)
   out.measures.forEach((m, i) => {
     if (m._endingHomrOnly) {

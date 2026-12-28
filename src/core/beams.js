@@ -3,6 +3,9 @@
 const LEVEL = { eighth: 1, '16th': 2, '32nd': 3 };
 
 export function addBeams(xml) {
+  // G2 코드: 그리는 프로그램이 'G(2)'로 찍으므로 원래 표기대로 (그릴 때만)
+  xml = xml.replace(/<harmony\b[\s\S]*?<\/harmony>/g, (h) => (/<kind>major<\/kind>/.test(h) && /<degree-value>2<\/degree-value>\s*<degree-alter>0<\/degree-alter>\s*<degree-type>add</.test(h) && h.match(/<degree>/g).length === 1
+    ? h.replace('<kind>major</kind>', '<kind text="2">major</kind>').replace(/<degree>[\s\S]*?<\/degree>/, '') : h));
   if (/<beam[\s>]/.test(xml) || /<backup[\s>]/.test(xml)) return xml;
   let div = 1, beats = 4, type = 4, first = true;
   return xml.replace(/<measure\b[\s\S]*?<\/measure>/g, (m) => {

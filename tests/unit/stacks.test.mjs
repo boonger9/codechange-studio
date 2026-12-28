@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureXml, parseMusicXml, transposeXml } from '../../src/core/index.js';
+import { addBeams } from '../../src/core/beams.js';
 import { parseChordSymbol } from '../../src/core/chord.js';
 import { compareScores } from '../../src/core/score.js';
 import { musicXmlToSheet, sanitizeSheet, sheetToMusicXml } from '../../src/read/sheetjson.js';
 import { fixFalseGrace } from '../../src/read/hybrid.js';
-import { inkVerses } from '../../src/read/geoalign.js';
+import { inkChords, inkVerses } from '../../src/read/geoalign.js';
 await ensureXml();
 const n = (pos, dur, o = {}) => ({ pos, acc: '', dur, tie: false, lyrics: [], ...o });
 const sheet = {
@@ -58,4 +59,28 @@ test('AI가 코드 둘을 한 칸에 적거나 코드만 있는 마디로 뗀 �
   const r = sanitizeSheet({ measures: [{ items: [{ chord: 'C' }, { pos: 'G4', dur: 'w' }] }, { items: [{ chord: 'Dsus D' }] }] }).sheet;
   assert.equal(r.measures.length, 1);
   assert.deepEqual(r.measures[0].items.map((i) => i.chord || i.pos), ['C', 'Dsus', 'D', 'G4']);
+});
+test('코드 줄 잉크를 코드 이름 목록에 맞춰 나누기', () => {
+  // 글자 하나 = 상자 하나. H=60, 글자 크기 0.9배
+  const e = 54, W = { m: 0.86, '/': 0.4, '#': 0.5 };
+  const ink = [], at = { G: 100, 'D/F#': 400, Em7: 700, C: 1000 };
+  for (const [name, x0] of Object.entries(at)) {
+    let x = x0;
+    for (const c of name) { const w = (W[c] || (/[A-G]/.test(c) ? 0.62 : 0.52)) * e; ink.push([Math.round(x), 200, Math.round(x + w - 5), 240]); x += w; }
+  }
+  ink.push([560, 215, 566, 235]); // 잡티
+  const seen = Object.entries(at).map(([t, x0]) => ({ t, x0 }));
+  const r = inkChords(ink, 220, 60, Object.keys(at), 0, seen);
+  assert.deepEqual(r.map((c) => c.x0), Object.values(at));
+  assert.equal(inkChords(ink, 220, 60, ['G', 'D/F#', 'Em7', 'C', 'Am7', 'D7', 'G', 'C']), null);
+});
+test('G2는 그릴 때 G(2)가 아니라 G2', () => {
+  const x = addBeams(sheetToMusicXml({ ...sheet, measures: [{ items: [{ chord: 'G2/B' }, n('G4', 'w')] }] }).xml);
+  assert.ok(/<kind text="2">major<\/kind>/.test(x) && !/<degree>/.test(x));
+});
+test('빠르기 표시와 구역 이름', () => {
+  const s = { ...sheet, measures: sheet.measures.map((m, i) => (i ? m : { ...m, texts: ['q = 65', 'Intro'] })) };
+  const x = sheetToMusicXml(s).xml;
+  assert.ok(x.includes('♩=65'));
+  assert.equal(compareScores(parseMusicXml(sheetToMusicXml(sheet).xml), parseMusicXml(x)).total, 0);
 });

@@ -9,8 +9,8 @@ import path from 'node:path';
 
 import { parseChordSymbol } from '../src/core/chord.js';
 const DIV = 12;
-const DUR = { w: 48, h: 24, q: 12, '8': 6, '16': 3 };
-const TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th' };
+const DUR = { w: 48, h: 24, q: 12, '8': 6, '16': 3, '32': 1.5 };
+const TYPE = { w: 'whole', h: 'half', q: 'quarter', '8': 'eighth', '16': '16th', '32': '32nd' };
 const STEP_ORDER = ['F', 'C', 'G', 'D', 'A', 'E', 'B']; // 샵 순서
 
 function keyAlter(fifths, step) {
@@ -96,10 +96,10 @@ export function buildSong(song) {
     let tup = null;
     for (const tok of ms.notes.trim().split(/\s+/)) {
       if (tok.startsWith('[')) { pendingChords.push(parseChord(tok.slice(1, -1))); continue; }
-      const tieStart = tok.endsWith('~');
-      const t = tieStart ? tok.slice(0, -1) : tok;
+      const tieStart = tok.endsWith('~'), newSyl = tok.endsWith('^'); // ^ = 붙임줄로 이어졌지만 어떤 절은 새 글자를 부르는 음
+      const t = tieStart || newSyl ? tok.slice(0, -1) : tok;
       const [p, d] = t.split('/');
-      const dm = /^(w|h|q|8|16)(t?)(\.?)$/.exec(d || '');
+      const dm = /^(w|h|q|8|16|32)(t?)(\.?)$/.exec(d || '');
       if (!dm) throw new Error(`길이 해석 실패: ${tok} (${title} ${num}마디)`);
       const base = dm[1], trip = !!dm[2], dotted = !!dm[3];
       const dur = (DUR[base] * (dotted ? 1.5 : 1) * (trip ? 2 : 3)) / 3;
@@ -143,7 +143,7 @@ export function buildSong(song) {
       if (tieStop || tieStart || tupX) {
         out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}${tupX}</notations>`;
       }
-      if (!tieStop) {
+      if (!tieStop || newSyl) {
         verseSyl.forEach((syl, vi) => {
           const s = syl[sylIdx];
           if (s === undefined) throw new Error(`가사 부족: ${title} ${vi + 1}절, ${sylIdx}번째`);
@@ -177,6 +177,8 @@ export function buildSong(song) {
   verseSyl.forEach((syl, vi) => {
     if (syl.length !== sylIdx) throw new Error(`가사 개수 불일치: ${title} ${vi + 1}절 ${syl.length}개, 음표 ${sylIdx}개`);
   });
+  // 32분음표가 있으면 길이가 소수가 되므로 모두 2배
+  if (/32nd/.test(out)) out = out.replace(/<(duration|divisions|offset)>([\d.]+)</g, (_, k, v) => `<${k}>${+v * 2}<`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="4.0"><work><work-title>${esc(title)}</work-title></work>

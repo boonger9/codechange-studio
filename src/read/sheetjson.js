@@ -229,7 +229,7 @@ export function sheetToMusicXml(sheet) {
     if (!isPickup && !(isLast && pickup) && total !== fulls[i] && !splitBars.has(i)) issues.push({ index: i, where, msg: `박자 합계 ${total / DIV}박 (기대 ${fulls[i] / DIV}박)`, kind: 'meter' });
     if (isLast && pickup && total + lens[0] !== full && total !== full) issues.push({ index: i, where, msg: `마지막 마디 ${total / DIV}박 + 못갖춘마디 ${lens[0] / DIV}박 ≠ ${full / DIV}박`, kind: 'meter' });
     for (const t of m.texts || []) {
-      const s = String(t).trim();
+      const s = String(t).trim().replace(/^(?:q|♩|J|\u{1D15F})\s*=\s*(\d{2,3})$/iu, '♩=$1'); // 빠르기: 'q = 65' → ♩=65
       if (!s) continue;
       let sound = '';
       if (/^fine$/i.test(s)) sound = '<sound fine="yes"/>';

@@ -158,6 +158,50 @@ function segmentBand({ y0, y1, c }, n) {
   return best && best.cost / n < 0.16 ? Object.assign(best.cs.map((x) => ({ ...x, e: best.e })), { dashes }) : null;
 }
 // 글자 상자 → 음표 번호 (차례 유지, 모든 글자를 놓음). 못 놓으면 null
+// 코드 줄의 잉크를 코드 이름 목록에 맞춰 나누기 (2026-12-28: 글자 인식이 코드를 통째로 놓쳐 자리가 밀림)
+// names = 그 줄 코드 이름들(확대 읽기, 차례대로). 결과 = 이름마다 { t, x0, x1 }. 못 맞추면 null
+const CHAR_W = { m: 0.86, M: 0.86, s: 0.42, u: 0.52, '/': 0.4, '(': 0.32, ')': 0.32, b: 0.45, '#': 0.5, i: 0.24, j: 0.24, '+': 0.55 };
+const INK_CHORD_MAX = 0.2, SKIP = 0.3;
+const nameW = (n) => [...n].reduce((s, c) => s + (CHAR_W[c] || (/[A-G]/.test(c) ? 0.62 : 0.52)), 0);
+// minX = 이보다 왼쪽(마디 번호·음자리표)은 버림, seen = 글자 인식이 찾은 코드 [{t,x0}] (같은 자리면 더 믿음)
+export function inkChords(ink, cy, H, names, minX = 0, seen = []) {
+  const n = names.length;
+  const reg = ink.filter((b) => { const c = (b[1] + b[3]) / 2; return b[0] >= minX && c > cy - H * 0.7 && c < cy + H * 0.8 && b[3] - b[1] < H * 1.6; }).sort((a, b) => a[0] - b[0]);
+  const A = [];
+  for (const b of reg) {
+    const l = A[A.length - 1];
+    if (l && b[0] <= l.x1 + 1) l.x1 = Math.max(l.x1, b[2]); else A.push({ x0: b[0], x1: b[2] });
+  }
+  const m = A.length;
+  if (!n || m < n || m > 160) return null;
+  let best = null;
+  for (let f = 0.55; f <= 1.4; f += 0.05) {
+    const e = H * f;
+    const D = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(Infinity)), B = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    D[0][0] = 0;
+    for (let i = 1; i <= m; i++) for (let j = 0; j <= n; j++) {
+      if (D[i - 1][j] + SKIP < D[i][j]) { D[i][j] = D[i - 1][j] + SKIP; B[i][j] = 0; }
+      if (!j) continue;
+      const want = nameW(names[j - 1]) * e, near = seen.filter((s) => s.t[0] === names[j - 1][0]);
+      let inner = 0;
+      for (let k = i; k >= 1 && k > i - 16; k--) {
+        const w = A[i - 1].x1 - A[k - 1].x0;
+        if (w > want * 1.7) break;
+        if (k < i) inner += Math.max(0, (A[k].x0 - A[k - 1].x1) / e - 0.25) * 4;
+        const g = k > 1 ? (A[k - 1].x0 - A[k - 2].x1) / e : 1;
+        const cost = inner + (Math.abs(w - want) / Math.max(want, e)) * 1.5 + Math.max(0, 0.2 - g) * 4 + (near.some((s) => Math.abs(s.x0 - A[k - 1].x0) < H * 0.5) ? 0 : 0.2);
+        if (D[k - 1][j - 1] + cost < D[i][j]) { D[i][j] = D[k - 1][j - 1] + cost; B[i][j] = i - k + 1; }
+      }
+    }
+    if (D[m][n] < (best ? best.cost : Infinity)) {
+      const cs = [];
+      let skips = 0;
+      for (let i = m, j = n; i > 0;) { const t = B[i][j]; if (!t) { i--; skips++; continue; } cs.unshift({ t: names[j - 1], x0: A[i - t].x0, x1: A[i - 1].x1 }); i -= t; j--; }
+      best = { cost: D[m][n], cs, f, own: D[m][n] - SKIP * skips }; // own = 버린 조각(덧줄·꼬리)을 뺀 코드 이름만의 어긋남
+    }
+  }
+  return best && best.own / n < INK_CHORD_MAX ? Object.assign(best.cs, { cost: best.own / n, f: best.f }) : null;
+}
 const okNum = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
 function placeByX(cs, free, n) {
   if (n > free.length) return null;
@@ -215,6 +259,12 @@ function aiNotesOfSystem(ai, si, nSys, omrMeasures) {
 
 export function geoAttach(omr, pos, ocr, ai = null) {
   const sheet = structuredClone(omr);
+  // 글자 인식 전체 글(한글만). a가 앞뒤 글자와 붙어 나오고 b는 안 나오면 a 편
+  const ocrText = (ocr.lines || []).map((l) => (l.text || '').replace(/[^가-힣]/g, '')).join('|');
+  const ocrBacks = (prev, a, b, next) => {
+    const seen = (c) => (prev && ocrText.includes(prev.t + c)) || (next && ocrText.includes(c + next.t));
+    return !!seen(a) && !seen(b);
+  };
   // homr가 읽은 붙임줄 그대로 기억 (가사로 고친 붙임줄을 되돌릴 때 씀)
   const tie0 = new Map(), tieStop0 = new Set();
   { let open = false; for (const m of sheet.measures) for (const it of m.items) { if (it.chord !== undefined) continue; if (it.pos === undefined) { open = false; continue; } tie0.set(it, it.tie); if (open) tieStop0.add(it); open = !!it.tie; } }
@@ -456,7 +506,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
           // 두 읽기 합치기: 글자가 다르면 확대 읽기, 한쪽만 읽은 글자는 살림 (확대 읽기가 글자를 빠뜨리는 경우가 있음)
           const firstSeq = a1.map((t, ni) => ({ t, ni })).filter((x) => x.t);
           const un = alignDP(firstSeq, second.map((t) => ({ t })), (x, y) => hangulCost(x.t, y.t), () => 0.8, () => 0.8);
-          const merged = un.map(([x, y]) => (y ? y.t : x.t));
+          const merged = un.map(([x, y], k) => (y ? (x && x.t !== y.t && ocrBacks((un[k - 1] || [])[1], x.t, y.t, (un[k + 1] || [])[1]) ? x.t : y.t) : x.t));
           const mergedNi = un.map(([x]) => (x ? x.ni : -1)); // 합친 글자 → AI 음표 번호
           for (const [x, y] of un) if (x && y && x.t !== y.t) report.textFixes.push(`가사 확대 읽기 "${x.t}"→"${y.t}" (${si + 1}번째 줄)`);
           second.length = 0; second.push(...merged);
@@ -676,6 +726,12 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   if (ocr.ink && ai && ai.lyricsReads && ai.lyricsReads.length === systems.length) systems.forEach((s, si) => {
     const verses = (ai.lyricsReads[si] || []).map((v) => (v || []).map((x) => String(x).trim()).filter(Boolean)).filter((v) => v.length);
     if (!verses.length) return;
+    // 처음 읽기와 확대 읽기가 다르고 글자 인식이 처음 읽기 편이면 2:1로 처음 읽기 (하나님의 부르심: 이끄심 / 이끌심)
+    verses.forEach((v, vi) => {
+      const first = ai.measures.filter((m) => m._sys === si).flatMap((m) => m.items || []).map((it) => String((it.lyrics || [])[vi] || '').trim()).filter((t) => HANGUL.test(t));
+      const un = alignDP(first.map((t) => ({ t })), v.map((t, j) => ({ t, j })), (x, y) => hangulCost(x.t, y.t), () => 0.8, () => 0.8);
+      for (const [x, y] of un) if (x && y && x.t !== y.t && ocrBacks(v[y.j - 1] && { t: v[y.j - 1] }, x.t, y.t, v[y.j + 1] && { t: v[y.j + 1] })) { v[y.j] = x.t; report.textFixes.push(`가사 "${y.t}"→"${x.t}" (두 읽기가 같음, ${si + 1}번째 줄)`); }
+    });
     const next = systems[si + 1];
     const found = inkVerses(ocr.ink, s.bot, next ? next.top : null, verses.map((v) => v.length));
     if (!found) return;
@@ -717,6 +773,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     cs.sort((a, b) => a.cx - b.cx);
     let tok = null;
     for (const c of cs) {
+      c.t = c.t.replace(/[‡♯]/g, '#').replace(/♭/g, 'b');
       if (tok && c.x0 - tok.x1 < charH * 0.45) { tok.t += c.t; tok.x1 = c.x1; tok.y1 = Math.max(tok.y1, c.y1); }
       else { tok = { t: c.t, x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1, cy: c.cy, sysByOrder: c.sysByOrder }; tokens.push(tok); }
     }
@@ -773,6 +830,20 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       for (const it of ai.measures[aiIdx].items || []) if (it.chord !== undefined) { aiChordsBySys[si].push(it.chord); (aiChordAt[si] ||= []).push({ mi: oi, atStart: (ai.measures[aiIdx].items || []).find((x) => x.chord !== undefined || x.pos !== undefined || x.rest !== undefined) === it, stacked: (() => { const L = ai.measures[aiIdx].items; const p = L[L.indexOf(it) - 1]; return !!p && p.chord !== undefined; })() }); }
     }
   }
+  // 깨끗한 그림: 확대 읽기의 코드 목록만큼 잉크를 나눠 자리를 직접 잼
+  const inkSys = new Set();
+  if (ocr.ink && ai && Array.isArray(ai.chordReads) && ai.chordReads.length === systems.length) chordsBySys.forEach((toks, si) => {
+    const names = ai.chordReads[si].map((x) => String(x).trim()).filter(okChord);
+    const base = toks.filter((t) => isChord(t.t));
+    if (!base.length || !names.length || names.length !== ai.chordReads[si].length) return;
+    const cy = median(base.map((t) => t.cy)), H = median(base.map((t) => t.y1 - t.y0));
+    const got = inkChords(ocr.ink, cy, H, names, (systems[si].events.find((e) => e.x !== null) || { x: 0 }).x - H * 1.8, toks);
+    // 글자 인식이 분명히 읽은 코드가 빠져 있으면 믿지 않음
+    if (!got || base.some((t) => Math.abs(t.cy - cy) < H && names.some((n) => n[0] === t.t[0]) && !got.some((g) => g.t[0] === t.t[0] && Math.abs(g.x0 - t.x0) < H * 0.6))) return;
+    chordsBySys[si] = got.map((g) => ({ t: g.t, x0: g.x0, x1: g.x1, y0: cy - H / 2, y1: cy + H / 2, cy }));
+    inkSys.add(si);
+    report.inkChordSystems = (report.inkChordSystems || 0) + 1;
+  });
   // 악보마다 코드 글자가 음표보다 왼쪽에 찍히는 정도가 다름: AI가 '마디 첫머리 코드'라고 본 것들로 그 간격을 잰다
   // (2026-12-25 임재: 모두 약 60픽셀 왼쪽 → 3박 코드가 앞 16분음표에 붙음)
   const lefts = [];
@@ -815,7 +886,14 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     }
     // 2순위: 음표 위치
     const rest = toks.filter((t) => !viaLyric.has(t));
-    const notePairs = alignDP(rest, evs, (t, e) => Math.abs(t.nx - e.x) / gap + (t.nx < e.x - gap * 0.6 ? 0.5 : 0), () => 2, () => 0.3);
+    // 긴 음(2분음표 이상)에는 둘째 박부터도 코드 자리를 줌: 한 음 위에 코드가 둘 이상일 수 있음 (2026-12-28 주는 완전합니다)
+    const slots = evs.flatMap((e, i) => {
+      const own = [{ e, x: e.x, k: 0 }], nx = evs[i + 1], beats = e.it.dur ? durTicks(e.it.dur).d / 24 : 0;
+      if (nx && beats >= 2) for (let k = 1; k < beats; k++) own.push({ e, x: e.x + ((nx.x - e.x) * k) / beats, k });
+      return own;
+    });
+    const slotPairs = alignDP(rest, slots, (t, q) => Math.abs(t.nx - q.x) / gap + (t.nx < q.x - gap * 0.6 ? 0.5 : 0) + (!q.k && q.e.t % 24 ? 0.12 : 0) + (q.k ? (t.at && (t.at.mi !== q.e.mi || t.at.atStart) ? 2 : t.at && t.at.stacked ? 0.2 : 0.5) : 0), () => 2, () => 0.3);
+    const notePairs = slotPairs.filter(([t]) => t).map(([t, q]) => { t.inner = q ? q.k : 0; return [t, q ? q.e : null]; });
     const pairs = [...[...viaLyric.entries()], ...notePairs];
     const claimed = new Set(pairs.filter(([t, e]) => t && e).map(([, e]) => e));
     // 뒤(오른쪽) 코드부터: 뒤 코드가 다음 마디로 옮겨 가면 그 자리가 비어 앞 코드가 제자리를 찾을 수 있음
@@ -824,6 +902,13 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       // 마디 첫 음 코드가 앞 마디 마지막 음에 붙는 일 막기: 다음 음이 다음 마디이고 코드 글자에 더 가까우면 그 음으로
       // (2026-12-09 열어주소서·임재: 코드가 '13마디 4.5박'에 붙고 14마디 1박이 비는 일 5건)
       let e = e0;
+      if (t.inner) { // 긴 음의 둘째 박 이후: 자리를 옮기지 않음
+        const nm = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
+        if (!CHORD_START.test(nm)) continue;
+        if (!inserts.has(e.it)) inserts.set(e.it, []);
+        inserts.get(e.it).unshift(nm); report.chordPlaced++;
+        continue;
+      }
       const k = evs.indexOf(e0), nx = k >= 0 ? evs[k + 1] : null;
       if (nx && nx.mi !== e0.mi && nx.x !== null && !claimed.has(nx) && t.nx >= (e0.x + nx.x) / 2 - (nx.x - e0.x) * 0.1) { claimed.delete(e0); e = nx; claimed.add(nx); report.chordBarFix = (report.chordBarFix || 0) + 1; }
       // AI가 '마디 첫머리 코드'라고 본 것이 바로 앞 마디 마지막 음에 붙었으면 그 마디 첫 음(쉼표)으로
@@ -842,7 +927,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
       // 긴 음(점2분 이상) 위 둘째 코드: 뒤 음·쉼표보다 뚜렷이 앞에서 시작하면 뒤 음이 아니라 긴 음 위 (주를 향한 나의 예배: Dsus4 D)
       {
         const p = evs[evs.indexOf(e) - 1];
-        if (t.at && t.at.stacked && p && p.mi === e.mi && p.it.dur && claimed.has(p) && durTicks(p.it.dur).d >= 72 && t.nx > p.x && t.nx < p.x + (e.x - p.x) * 0.8) { claimed.delete(e); e = p; }
+        if (((t.at && t.at.stacked) || e.x - t.nx > charH * 0.85) && p && p.mi === e.mi && p.it.dur && claimed.has(p) && durTicks(p.it.dur).d >= 72 && t.nx > p.x && t.nx < p.x + (e.x - p.x) * 0.8) { claimed.delete(e); e = p; }
       }
       const name = t.name || t.t.replace(/[^A-Za-z0-9#b/()]/g, '');
       if (!CHORD_START.test(name)) continue;
@@ -854,6 +939,7 @@ export function geoAttach(omr, pos, ocr, ai = null) {
   // 가사 위치 인식이 없는 줄: AI 음표 짝짓기로 붙인 코드로 채움
   //  - 코드 글자 인식도 없으면 전부, 있으면 인식이 놓친 이름(개수 부족분)만
   chordsBySys.forEach((toks, si) => {
+    if (inkSys.has(si)) return; // 이미 빠짐없이 자리를 잼
     const evs = systems[si].events;
     const have = new Map();
     for (const e of evs) for (const c of inserts.get(e.it) || []) have.set(c, (have.get(c) || 0) + 1);

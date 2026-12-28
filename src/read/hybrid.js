@@ -223,7 +223,9 @@ export function combinePage({ homrXml: homrRaw, aiSheet: rawAi, ocr = null }) {
       const aiIdx = (m.pairs.find(([oi]) => oi === i) || [])[1];
       const aiM = aiSheet.measures[aiIdx];
       let gItems = structuredClone(g.sheet.measures[i].items);
-      if (stacked(gItems) && !(aiM && stacked(aiM.items || []))) gItems = gItems.filter((it, k) => !(it.chord !== undefined && gItems[k + 1] && gItems[k + 1].chord !== undefined));
+      // 단, AI도 그 마디에서 코드를 그만큼 봤으면 진짜 (자리만 다르게 적은 것)
+      const nCh = (L) => L.filter((it) => it.chord !== undefined).length;
+      if (stacked(gItems) && !(aiM && (stacked(aiM.items || []) || nCh(aiM.items || []) >= nCh(gItems)))) gItems = gItems.filter((it, k) => !(it.chord !== undefined && gItems[k + 1] && gItems[k + 1].chord !== undefined));
       const r = reconcileChords(gItems, om.items, [...extra(i - 1), ...extra(i + 1)]);
       om.items = r.items;
       if (r.added.length) g.report.textFixes.push(`${i + 1}마디 코드 보완: ${r.added.join(', ')}`);
