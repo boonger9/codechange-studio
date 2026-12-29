@@ -54,7 +54,7 @@ const clients = {};
 async function ai(kind = 'read') {
   const lite = kind === 'fix' || process.env.WORKER_ALLOW_LITE === '1';
   const key = lite ? 'lite' : 'full';
-  if (clients[key] && clients[key].model) return clients[key];
+  if (clients[key] && clients[key].model) { clients[key].memo = null; return clients[key]; }
   if (!process.env.GEMINI_API_KEY) throw Object.assign(new Error('AI 열쇠 없음'), { busy: true });
   const c = new GeminiClient({ apiKey: process.env.GEMINI_API_KEY, log: aiLog, allowLite: lite });
   try { await c.warmup(); } catch { throw Object.assign(new Error('busy'), { busy: true }); }
@@ -94,6 +94,7 @@ for (const snap of jobs) {
       await ref.update({ status: 'queued', message: '구글 AI가 붐비거나 오늘 쓸 수 있는 양을 다 써서 기다리는 중입니다. 자동으로 다시 시도합니다.' });
       log(`작업 ${ref.id}: AI 사용 불가 — 다음 실행에 다시 시도`);
       if (job.kind === 'read') break; // 정식 모델이 안 되면 남은 읽기도 기다림
+      continue; // 수정 요청도 '실패'가 아니라 기다림으로 둠
     }
     await ref.update({ status: 'failed', message: e.userMessage || '처리하지 못했습니다. "다시 시도"를 누르거나, 더 밝고 반듯한 사진으로 다시 올려 주세요.', finishedAt: FieldValue.serverTimestamp() });
     // 공개 로그: 우리 코드의 오류 문구만 그대로, AI 응답·가사가 섞일 수 있는 부분은 가림
@@ -142,8 +143,13 @@ async function doRead(ref, job) {
     const c = await ai();
     // 읽은 조각을 작업 아래 저장 → 하루 한도로 끊겨도 다음 실행에서 이어 읽음
     const memo = ref.collection('ai');
+    let reused = 0, asked = 0;
+    // 시험용: AI를 N번 부른 뒤 한도가 끝난 것처럼 끊음 (worker_e2e)
+    const cut = +process.env.WORKER_CUT_AFTER || 0;
+    const request = GeminiClient.prototype.request;
+    c.request = function (...a) { if (cut && asked >= cut) throw Object.assign(new Error('시험용 한도'), { busy: true }); asked++; return request.apply(this, a); };
     c.memo = {
-      get: async (k) => { const d = await memo.doc(k).get(); return d.exists ? JSON.parse(d.get('json')) : null; },
+      get: async (k) => { const d = await memo.doc(k).get(); if (d.exists) reused++; return d.exists ? JSON.parse(d.get('json')) : null; },
       set: async (k, v) => { await memo.doc(k).set({ json: JSON.stringify(v) }); },
     };
     const combined = [];
@@ -153,6 +159,7 @@ async function doRead(ref, job) {
       if (!title && aiSheet.title) title = aiSheet.title;
       combined.push(combinePage({ homrXml: p.homrXml, aiSheet, ocr: p.ocr }));
     }
+    log(`AI에 물은 횟수 ${asked}, 저장해 둔 조각 다시 쓴 횟수 ${reused}`);
     const all = joinPages(combined);
     const finalTitle = (job.title || title || '제목 없는 악보').slice(0, 200);
     const { xml } = sheetToMusicXml({ ...all.sheet, title: finalTitle });
