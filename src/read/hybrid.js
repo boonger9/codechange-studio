@@ -90,7 +90,7 @@ async function readBatched(client, pngs, prompt, key, { batch = BATCH, log = () 
   return out;
 }
 
-export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => {}, homrXml = null, batch = BATCH } = {}) {
+export async function aiReadPage(imageBuf, client, { lyrics = true, strict = false, log = () => {}, homrXml = null, batch = BATCH } = {}) {
   const sp = await pageSystems(imageBuf, homrXml, log);
   const aiSheet = { title: '', keySignature: null, time: null, measures: [], model: null, systems: 0 };
   const reads = await readBatched(client, sp.systems, systemPrompt(), 'systems', { batch, log });
@@ -105,11 +105,12 @@ export async function aiReadPage(imageBuf, client, { lyrics = true, log = () => 
     aiSheet.measures.push(...ms);
   }
   aiSheet.model = client.model;
-  if (lyrics) await addLyricsReads(imageBuf, aiSheet, client, { log, systems: sp.systems, batch });
+  if (lyrics) await addLyricsReads(imageBuf, aiSheet, client, { log, systems: sp.systems, batch, strict });
   return aiSheet;
 }
 
-export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}, systems = null, batch = BATCH } = {}) {
+// strict: 한도·붐빔으로 못 읽으면 그냥 넘어가지 않고 오류로 알림 (사이트 처리기: 덜 정확한 채로 끝내지 않고 기다렸다 이어 읽음)
+export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}, systems = null, batch = BATCH, strict = false } = {}) {
   try {
     const sys = systems || (await splitSystems(imageBuf)).systems;
     const enlarge = async (png) => { const meta = await sharp(png).metadata(); return sharp(png).resize({ width: meta.width * 2 }).png().toBuffer(); };
@@ -118,7 +119,10 @@ export async function addLyricsReads(imageBuf, aiSheet, client, { log = () => {}
     aiSheet.lyricsReads = reads;
     if (raw.some((r) => Array.isArray(r.chords))) aiSheet.chordReads = raw.map((r) => (Array.isArray(r.chords) ? r.chords.map(String) : []));
     aiSheet.lyricsModel = client.model;
-  } catch (e) { log(`가사 다시 읽기 실패: ${e.message}`); }
+  } catch (e) {
+    if (strict && (e.busy || /한도|답하는|계속 실패/.test(String(e.message)))) throw e;
+    log(`가사 다시 읽기 실패: ${e.message}`);
+  }
   return aiSheet;
 }
 

@@ -20,3 +20,11 @@ test('읽다 끊긴 곡: 저장해 둔 답은 다시 묻지 않고, 같은 실�
   assert.equal((await b.json('질문', [{ base64: 'BB' }])).n, 2);
   assert.equal((await b.json('질문', [{ base64: 'AA' }])).n, 3);
 });
+test('확대 읽기 중 한도가 끝나면: strict는 오류로 알리고, 아니면 넘어감', async () => {
+  const { addLyricsReads } = await import('../../src/read/hybrid.js');
+  const sharp = (await import('sharp')).default;
+  const png = await sharp({ create: { width: 40, height: 20, channels: 3, background: '#fff' } }).png().toBuffer();
+  const client = { model: 'a', json: async () => { throw new Error('오늘의 무료 사용량을 다 썼습니다 (하루 한도).'); } };
+  await assert.rejects(addLyricsReads(png, {}, client, { systems: [png], strict: true }), /하루 한도/);
+  assert.equal((await addLyricsReads(png, {}, client, { systems: [png] })).lyricsReads, undefined);
+});

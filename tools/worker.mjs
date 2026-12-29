@@ -90,7 +90,10 @@ for (const snap of jobs) {
     const attempts = (job.attempts || 0) + 1;
     // Gemini 한도 소진·붐빔·응답 없음은 사진 탓이 아님 → 기다렸다 다시
     if (/한도|Gemini|답하는|모델/.test(String(e.message)) && !e.userMessage) e.busy = true;
-    if (e.busy && attempts < MAX_ATTEMPTS) {
+    // 하루 한도는 다음 날 풀리므로 횟수가 아니라 시간(3일)으로 기다림. 그 밖의 AI 오류는 정해진 횟수까지만
+    const quota = /한도|답하는|busy/.test(String(e.message));
+    const waited = (Date.now() - (job.createdAt?.toMillis?.() || 0)) / 3600000;
+    if (e.busy && (quota ? waited < 72 : attempts < MAX_ATTEMPTS)) {
       await ref.update({ status: 'queued', message: '구글 AI가 붐비거나 오늘 쓸 수 있는 양을 다 써서 기다리는 중입니다. 자동으로 다시 시도합니다.' });
       log(`작업 ${ref.id}: AI 사용 불가 — 다음 실행에 다시 시도`);
       if (job.kind === 'read') break; // 정식 모델이 안 되면 남은 읽기도 기다림
@@ -154,8 +157,9 @@ async function doRead(ref, job) {
     };
     const combined = [];
     let title = '';
+    const waitedH = (Date.now() - (job.createdAt?.toMillis?.() || Date.now())) / 3600000; // 이틀을 기다려도 안 되면 확대 읽기 없이라도 끝냄
     for (const p of pages) {
-      const aiSheet = await aiReadPage(p.img, c, { lyrics: true, log: () => {}, homrXml: p.homrXml });
+      const aiSheet = await aiReadPage(p.img, c, { lyrics: true, strict: waitedH < 48, log: () => {}, homrXml: p.homrXml });
       if (!title && aiSheet.title) title = aiSheet.title;
       combined.push(combinePage({ homrXml: p.homrXml, aiSheet, ocr: p.ocr }));
     }
