@@ -1,7 +1,7 @@
 // Gemini API 호출 (Node 18+·브라우저 공용 fetch). 키는 호출하는 쪽에서 넣어 줌 — 코드·저장소에 키 금지
 // 2026-11-28 1차 시험에서 확인된 문제 대응:
 //  - 최신 모델이 붐벼서 503(high demand) 반복, 일부 요청은 5분 넘게 응답 없음 → 요청마다 제한 시간 + 모델 자동 교체
-const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const BASE = (typeof process !== 'undefined' && process.env.GEMINI_BASE) || 'https://generativelanguage.googleapis.com/v1beta'; // GEMINI_BASE = 시험용 가짜 서버
 
 async function memoKey(prompt, images) {
   const buf = new TextEncoder().encode([prompt, ...images.map((i) => i.base64)].join('\n'));
@@ -44,7 +44,7 @@ export class GeminiClient {
     if (this.models) return this.models;
     const names = await this.listModels();
     const ver = (n) => (n.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
-    let pool = names.filter((n) => /flash/.test(n) && !/lite|image|tts|audio|live|embedding|preview|exp|thinking/.test(n));
+    let pool = names.filter((n) => /flash/.test(n) && !/lite|image|tts|audio|live|embedding|preview|exp|thinking|omni/.test(n));
     if (!pool.length) pool = names.filter((n) => /flash/.test(n) && !/image|tts|audio|live|embedding/.test(n));
     pool.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
     // 붐빌 때를 대비한 예비 후보: flash-lite (정확도는 시험으로 따로 확인)
@@ -88,6 +88,12 @@ export class GeminiClient {
     return true;
   }
 
+  // 거절(503)·무응답도 하루 무료 횟수에서 빠짐 → 잇달아 6번이면 그만두고 나중에 이어 읽음 (2026-12-29: 40번 물어 답 1번)
+  crowded() {
+    this.streak = (this.streak || 0) + 1;
+    if (this.streak >= 6) { this.streak = 0; throw new Error('구글 AI가 붐벼서 지금 답하는 모델이 없습니다.'); }
+  }
+
   /** prompt + 이미지들 → JSON 객체 */
   // memo({ get(key), set(key, 값) })가 있으면 이미 받은 답을 다시 씀 → 한 곡을 읽다 하루 한도가 끝나도 다음 날 이어서 읽음
   async json(prompt, images = [], opt = {}) {
@@ -124,6 +130,7 @@ export class GeminiClient {
         text = await r.text();
       } catch (e) {
         failsOnModel++;
+        this.crowded();
         this.log(`  응답 없음 ${Math.round((Date.now() - t0) / 1000)}초 (${e.name}) — 재시도`);
         if (failsOnModel >= 2 && this.switchModel('응답 없음 반복')) failsOnModel = 0;
         continue;
@@ -143,8 +150,9 @@ export class GeminiClient {
       }
       if (r.status >= 500) {
         failsOnModel++;
+        this.crowded();
         this.log(`  ${r.status} (${sec}초) ${text.slice(0, 80).replace(/\s+/g, ' ')}`);
-        if (failsOnModel >= 3 && this.switchModel(`${r.status} 반복`)) { failsOnModel = 0; continue; }
+        if (failsOnModel >= 2 && this.switchModel(`${r.status} 반복`)) { failsOnModel = 0; continue; }
         await new Promise((res) => setTimeout(res, Math.min(30000, 5000 * 2 ** (failsOnModel - 1))));
         continue;
       }
@@ -157,6 +165,7 @@ export class GeminiClient {
       }
       try {
         const parsed = parseJsonLoose(out);
+        this.streak = 0;
         this.log(`  AI ${this.calls}회째 ${this.model} ${sec}초`);
         return parsed;
       } catch (e) {

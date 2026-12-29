@@ -28,3 +28,11 @@ test('확대 읽기 중 한도가 끝나면: strict는 오류로 알리고, 아�
   await assert.rejects(addLyricsReads(png, {}, client, { systems: [png], strict: true }), /하루 한도/);
   assert.equal((await addLyricsReads(png, {}, client, { systems: [png] })).lyricsReads, undefined);
 });
+test('붐빔(503)이 잇달아 6번이면 그만둠 — 무료 횟수 아끼기', async () => {
+  const c = new GeminiClient({ apiKey: 'x', minIntervalMs: 0 });
+  c.models = ['a', 'b', 'c', 'd']; c.mi = 0;
+  let n = 0;
+  c.fetchT = async () => { n++; throw Object.assign(new Error('x'), { name: 'AbortError' }); };
+  await assert.rejects(c.json('질문'), /답하는 모델이 없/);
+  assert.equal(n, 6);
+});

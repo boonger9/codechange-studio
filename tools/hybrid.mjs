@@ -94,7 +94,7 @@ for (const s of sheets) {
   rows.push(row);
   log(`${row.failed ? '실패 ' + row.failed : `합치기 ${row.errors}개 (AI 혼자 ${row.aiAlone}, homr 혼자 ${row.homrAlone})`}  ${s}  AI ${row.calls}회 ${row.seconds}초`);
   // 정식 모델이 모두 붐비거나 한도 소진 → 나머지는 다음 실행으로 (호출 낭비 방지)
-  if (row.failed && client && !client.model && args['no-lite']) { log('정식 모델 사용 불가 — 나머지 시험지는 다음 실행으로 미룸'); break; }
+  if (row.failed && client && args['no-lite'] && (!client.model || /한도|답하는/.test(row.failed))) { log('정식 모델 사용 불가 — 나머지 시험지는 다음 실행으로 미룸'); break; }
 }
 let md = `# 합치기 시험 — ${sheetsDir} — ${new Date().toISOString()}\n\n- 모델: ${[...new Set(rows.map((r) => r.model).filter(Boolean))].join(', ') || '(캐시/없음)'}\n- AI 호출: ${client ? client.calls : 0}회\n\n`;
 md += `| 시험지 | 최종 틀린 곳 | 순서 기반 | 위치(글자인식만) | AI 혼자 | homr 혼자 | ${cats.join(' | ')} | 의심 |\n|${'---|'.repeat(cats.length + 7)}\n`;

@@ -80,7 +80,7 @@ async function readBatched(client, pngs, prompt, key, { batch = BATCH, log = () 
         if (Array.isArray(r[key]) && r[key].length === group.length && r[key].every((x) => x && typeof x === 'object')) got = r[key];
         else log(`묶음 읽기 응답 모양이 다름 (${Array.isArray(r[key]) ? r[key].length : '없음'}/${group.length}) → 한 줄씩`);
       } catch (e) {
-        if (/한도|quota|429/i.test(e.message)) throw e;
+        if (/한도|quota|429|답하는/i.test(e.message)) throw e;
         log(`묶음 읽기 실패 → 한 줄씩: ${e.message.slice(0, 80)}`);
       }
     }

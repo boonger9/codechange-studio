@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       image: { description: '시험 그림', default: 'tests/sheets/B/answer_01_b1_rotate.jpg' }
+      fake_ai: { description: '가짜 AI 서버로 (1/0) — 무료 횟수를 쓰지 않음', default: '1' }
       allow_lite: { description: '가벼운 모델 허용 (1/0)', default: '0' }
 jobs:
   e2e:
@@ -31,4 +32,9 @@ jobs:
         env:
           GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
           WORKER_ALLOW_LITE: '${{ github.event.inputs.allow_lite }}'
-        run: npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-ccs "node tools/worker_e2e.mjs ${{ github.event.inputs.image }}"
+        run: |
+          if [ "${{ github.event.inputs.fake_ai }}" = "1" ]; then
+            B=$(basename "${{ github.event.inputs.image }}"); node tools/fake_gemini.mjs "results/ai-cache/${B%.*}.json" 8099 &
+            sleep 2; export GEMINI_BASE=http://127.0.0.1:8099 GEMINI_API_KEY=fake
+          fi
+          npx --yes firebase-tools@15 emulators:exec --only firestore --project demo-ccs "node tools/worker_e2e.mjs ${{ github.event.inputs.image }}"
