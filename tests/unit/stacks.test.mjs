@@ -91,3 +91,10 @@ test('♭ 앞뒤가 넓게 벌어진 코드(C ♭ +/D ♭)도 첫 글자부터 �
   const r = inkChords(ink, 220, 91, ['G', 'Cb+/Db', 'C', 'G'], 0, seen);
   assert.deepEqual(r.map((c) => c.x0), [100, 400, 620, 900]);
 });
+test('붙임줄 둘째 음에 어떤 절만 새 글자: 쓰고 다시 읽어도 남음', () => {
+  const s = { ...sheet, measures: [{ items: [n('G4', 'h', { tie: true, lyrics: ['무', '내'] }), n('G4', 'h', { lyrics: ['', '몸'], tieSyl: true })] }] };
+  const x = sheetToMusicXml(s).xml;
+  const back = musicXmlToSheet(parseMusicXml(x));
+  assert.equal(back.measures[0].items[1].lyrics[1], '몸');
+  assert.ok(sheetToMusicXml(back).xml.includes('몸'));
+});

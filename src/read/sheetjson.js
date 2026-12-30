@@ -205,7 +205,7 @@ export function sheetToMusicXml(sheet) {
       out += tmXml;
       if (tieStop || tieStart || tupXml) out += `<notations>${tieStop ? '<tied type="stop"/>' : ''}${tieStart ? '<tied type="start"/>' : ''}${tupXml}</notations>`;
       (it.lyrics || []).forEach((ly, vi) => {
-        if (ly && !tieStop) out += `<lyric number="${vi + 1}"><syllabic>single</syllabic><text>${esc(ly)}</text></lyric>`;
+        if (ly && (!tieStop || it.tieSyl)) out += `<lyric number="${vi + 1}"><syllabic>single</syllabic><text>${esc(ly)}</text></lyric>`;
       });
       out += '</note>';
       // 겹친 음(화음): 맨 위 음 아래에 쌓인 음들 — 길이는 맨 위 음과 같음 (2026-12-26 전주 화음)
@@ -324,6 +324,8 @@ export function musicXmlToSheet(doc, { forceTreble = false } = {}) {
           tie: Array.from(el.getElementsByTagName('tie')).some((t) => t.getAttribute('type') === 'start'),
           lyrics: Array.from(lyrics, (x) => x || ''),
         };
+        // 붙임줄로 이어진 음인데 글자가 있으면 일부러 넣은 것(어떤 절만 새 글자) → 다시 써도 지키기
+        if (lyrics.some(Boolean) && Array.from(el.getElementsByTagName('tie')).some((t) => t.getAttribute('type') === 'stop')) note.tieSyl = true;
         const prev = mj.items[mj.items.length - 1];
         if (isLow && prev && prev.pos) { // 화음: 맨 위 음이 가락, 나머지는 low
           const rank = (p) => +p.pos.slice(1) * 7 + 'CDEFGAB'.indexOf(p.pos[0]);

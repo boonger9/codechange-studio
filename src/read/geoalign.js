@@ -205,12 +205,12 @@ export function inkChords(ink, cy, H, names, minX = 0, seen = [], max = INK_CHOR
   return best && best.own / n < max ? Object.assign(best.cs, { cost: best.own / n, f: best.f }) : null;
 }
 const okNum = (x) => { try { parseChordSymbol(x); return true; } catch { return false; } };
-function placeByX(cs, free, n) {
+function placeByX(cs, free, n, isStop = null) {
   if (n > free.length) return null;
   const e = cs[0].e;
   let off = new Array(n).fill(0), res = null;
   // 음표 바로 아래에 늘임표(—)가 있으면 그 음에는 글자가 없음
-  const dashed = free.map((s) => ((cs.dashes || []).some((x) => Math.abs(x - s.x) < e * 0.3) ? 1 : 0));
+  const dashed = free.map((s) => ((cs.dashes || []).some((x) => Math.abs(x - s.x) < e * 0.3) ? 1 : 0) + (isStop && isStop.has(s) ? 1 : 0));
   for (let pass = 0; pass < 2; pass++) {
     const pairs = alignDP(cs.map((c, j) => ({ c, j })), free.map((s, k) => ({ s, k })), (a, b) => Math.min(3, Math.abs(a.c.cx - off[a.j] - b.s.x) / e) + dashed[b.k] * 0.6, () => 50, () => 0.3);
     res = new Array(n).fill(-1);
@@ -740,11 +740,18 @@ export function geoAttach(omr, pos, ocr, ai = null) {
     const all = s.events.filter((e) => e.it.rest === undefined && e.x !== null);
     const stops = new Set(all.filter((e) => tieStop0.has(e.it)));
     const free = all.filter((e) => !stops.has(e));
-    const put = found.map((cs, vi) => placeByX(cs, free, verses[vi].length));
-    if (put.some((x) => !x)) return;
+    // 글자가 부를 음보다 많은 절: 붙임줄로 이어진 둘째 음에서도 새 글자를 부름 (충만 3절 '내몸') → 그 음도 자리로 줌
+    const put = found.map((cs, vi) => {
+      const p = placeByX(cs, free, verses[vi].length);
+      if (p) return p.map((k) => free[k]);
+      const q = stops.size && placeByX(cs, all, verses[vi].length, stops);
+      return q ? q.map((k) => all[k]) : null;
+    });
+    if (put.some((x) => !x) || put.every((p) => p.some((e) => stops.has(e)))) return;
     for (const e of all) { e.it.lyrics = []; e.it.tie = tie0.get(e.it); e.lyricX0 = undefined; }
-    put.forEach((map, vi) => map.forEach((k, j) => {
-      const e = free[k]; e.it.lyrics[vi] = verses[vi][j];
+    put.forEach((map, vi) => map.forEach((e, j) => {
+      e.it.lyrics[vi] = verses[vi][j];
+      if (stops.has(e)) e.it.tieSyl = true;
       if (vi === 0) { e.lyricX0 = found[0][j].x0; e.lyricY = found[0][j].cy; }
     }));
     report.inkSystems = (report.inkSystems || 0) + 1;
