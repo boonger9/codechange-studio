@@ -289,8 +289,11 @@ export function mergeSheets(omr, ai) {
     const hasFine = (om.texts || []).some((t) => /^fine$/i.test(String(t).trim()));
     const isLast = oi === lastIdx;
     const sysEnd = am._sysEnd === true || om._sysEnd === true;
+    // 줄 끝의 겹세로줄은 다음 마디에서 박자표가 바뀌거나 새 구역(Verse·Chorus…)이 시작될 때만 인정
+    const nextA = ai.measures[ai.measures.indexOf(am) + 1], nextO = out.measures[oi + 1];
+    const newPart = !!(nextO && nextO.time) || !!om.time || [...((nextA && nextA.texts) || []), ...((nextO && nextO.texts) || [])].some((t) => /^\W*(intro|verse|chorus|bridge|interlude|outro|ending|tag|pre-?chorus)\b/i.test(String(t).trim()));
     const want = am.barEnd && am.barEnd !== 'normal' ? am.barEnd : (om.barEnd || 'normal');
-    om.barEnd = isLast ? 'final' : (want !== 'normal' && (!sysEnd || hasFine)) ? want : 'normal';
+    om.barEnd = isLast ? 'final' : (want !== 'normal' && (!sysEnd || hasFine || (want === 'double' && newPart))) ? want : 'normal';
     if (!!am.repeatEnd !== !!om.repeatEnd || !!am.repeatStart !== !!om.repeatStart) {
       notes.push(`${oi + 1}번째 마디 도돌이표 판단이 서로 다름`);
     }

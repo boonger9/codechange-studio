@@ -84,3 +84,10 @@ test('빠르기 표시와 구역 이름', () => {
   assert.ok(x.includes('♩=65'));
   assert.equal(compareScores(parseMusicXml(sheetToMusicXml(sheet).xml), parseMusicXml(x)).total, 0);
 });
+test('♭ 앞뒤가 넓게 벌어진 코드(C ♭ +/D ♭)도 첫 글자부터 자리를 잼', () => {
+  // 실제 악보에서 잰 폭: C 30, ♭ 22, +/ 52, D 31 / 그다음 코드 C
+  const ink = [[100, 200, 131, 240], [400, 200, 430, 240], [452, 200, 474, 240], [498, 200, 550, 240], [556, 200, 587, 240], [620, 200, 652, 240], [900, 200, 931, 240]];
+  const seen = [{ t: 'G', x0: 100 }, { t: 'C', x0: 620 }, { t: 'G', x0: 900 }];
+  const r = inkChords(ink, 220, 91, ['G', 'Cb+/Db', 'C', 'G'], 0, seen);
+  assert.deepEqual(r.map((c) => c.x0), [100, 400, 620, 900]);
+});
